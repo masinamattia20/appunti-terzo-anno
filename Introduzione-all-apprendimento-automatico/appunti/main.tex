@@ -245,7 +245,13 @@ Un avvertimento: non saltare la prima tappa. Tutti i modelli usano le stesse par
     \multicolumn{2}{@{}l}{\textbf{Sezione 2 --- Reti neurali e deep learning}} \\
     2.1--2.3 & Deep learning, neurone e percettrone, espressività e profondità \\
     2.4--2.5 & Backpropagation, layer denso, gradiente che svanisce \\
-    2.6--2.8 & Immagini (CNN, ViT), sequenze (LSTM, attenzione, Transformer), encoder e decoder \\
+    2.6 & Immagini: convoluzioni, pooling, ResNet, Vision Transformer \\
+    2.7 & Sequenze: RNN e LSTM (gate, Keras, seq2seq) \\
+    2.8 & Attenzione: chiave--valore, multi-head, confronto con LSTM, traduzione \\
+    2.9 & Transformer: blocco, positional encoding, maschera causale, encoder-decoder e decoder-only \\
+    2.10--2.11 & Encoder e decoder; autoencoder, convoluzione trasposta, U-Net, Inception, IoU \\
+    2.12 & Modelli generativi: GAN, VAE, diffusione \\
+    2.13 & Senza etichette: K-means e PCA \\
     \bottomrule
 \end{tabular}
 \end{center}
@@ -357,6 +363,38 @@ $B$ & numero di esempi in un mini-batch & $B=32$ \\
 \endgroup
 
 \newpage
+
+\subsection*{Le parole che tornano spesso}
+
+Molti termini si usano in inglese anche in italiano. Ognuno è spiegato meglio nel suo capitolo: qui c'è il significato in breve.
+
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}[c]{@{}L{3.6cm}L{12cm}@{}}
+\toprule
+\textbf{Parola} & \textbf{Significato} \\
+\midrule
+\endhead
+feature & una caratteristica misurata del dato: un numero o una categoria \\
+etichetta (\emph{label}) & la risposta giusta di un esempio \\
+training / inferenza & addestrare il modello / usarlo su dati nuovi \\
+loss & il numero che dice quanto il modello sbaglia \\
+parametro / iperparametro & numero imparato dai dati / scelta fatta da noi \\
+overfitting & imparare a memoria il training set e andare male sui dati nuovi \\
+regolarizzazione & qualunque trucco che frena l'overfitting \\
+layer (strato) & un gruppo di neuroni che lavora allo stesso livello \\
+tensore & una tabella di numeri con una o più dimensioni; un'immagine a colori è un tensore altezza $\times$ larghezza $\times$ 3 \\
+canale & una delle «pagine» di un tensore immagine (per esempio rosso, verde, blu) \\
+kernel (filtro) & piccola griglia di pesi che scorre sull'immagine \\
+downsampling / upsampling & rimpicciolire / ingrandire una mappa \\
+token & un pezzetto di sequenza: una parola o parte di parola \\
+embedding & il vettore di numeri che rappresenta un token \\
+latente & rappresentazione interna, non osservata, costruita dal modello \\
+encoder / decoder & la parte che riassume l'ingresso / la parte che produce l'uscita \\
+\bottomrule
+\end{longtable}
+\endgroup
 
 \subsection*{Quattro distinzioni da non confondere}
 
@@ -480,6 +518,8 @@ Nessuna retta passa per tutti e tre i punti, perché non sono allineati: il MSE 
     \item \textbf{Per rinforzo}: un agente compie azioni in un ambiente e riceve ricompense; impara la politica che massimizza il guadagno a lungo termine. Non ci sono esempi giusti: il segnale arriva tardi e sotto forma di punteggio.
 \end{itemize}
 
+\noindent Nel supervisionato la «supervisione» sono le etichette: nessun esperto sorveglia il training. Produrle può però richiedere lavoro umano costoso. Si parla invece di apprendimento \textbf{auto-supervisionato} (\emph{self-supervised}) quando l'etichetta si ricava dall'input stesso: un autoencoder (2.11) ha come risposta corretta il proprio ingresso, un modello del linguaggio ha la parola successiva.
+
 \noindent In questo corso ci occupiamo quasi solo di apprendimento supervisionato: è il caso in cui la nozione di errore è più chiara, e le idee che sviluppiamo (ipotesi, loss, generalizzazione) si trasferiscono anche agli altri.
 
 \subsubsection{Feature e rappresentazioni}
@@ -546,6 +586,14 @@ Vogliamo minimizzare l'errore su $f$, ma $f$ non è accessibile: possiamo misura
 \noindent Da qui un'implicazione che vale la pena rendere esplicita. Se minimizzassimo \emph{solo} l'errore sul training set, il modello migliore sarebbe la tabella che memorizza ogni esempio con la sua risposta: errore zero, garantito. Ma su un esempio nuovo quella tabella non ha nulla da dire. La speranza è un'altra: che una $h$ semplice, che sbaglia poco sui dati visti, sbagli poco anche sugli altri. È un'\textbf{assunzione}, non un teorema, e si chiama \textbf{bias induttivo}: l'insieme di aspettative che mettiamo in $H$ prima di vedere i dati.
 
 \noindent Il bias induttivo spiega anche perché non esiste «l'algoritmo migliore». Il teorema \textbf{No Free Lunch} dice che, mediati su \emph{tutti} i problemi possibili, tutti gli algoritmi hanno lo stesso errore atteso: chi va meglio su un problema va peggio su un altro. Un algoritmo funziona quando le sue assunzioni somigliano al problema in esame, quindi scegliere un modello è un atto di conoscenza del dominio, non di gusto.
+
+\subsubsection{La regressione lineare}
+
+\noindent La retta dell'esempio sopra è il caso più semplice di \textbf{regressione lineare}: si cerca una relazione tra un'uscita numerica $y$ e le feature, $\hat y=w_0+\sum_i w_ix_i$, minimizzando l'errore quadratico. Qui la retta (o l'iperpiano) \emph{approssima i punti}; non separa due categorie, che è il compito di un classificatore. È uno dei pochi casi con \textbf{soluzione in forma chiusa}, cioè con una formula che dà subito i pesi migliori, senza tentativi. Si ottiene cercando il punto in cui la pendenza della loss è zero:
+\[
+\mathbf{w}=(X^TX)^{-1}X^T\mathbf{y},
+\]
+Non serve saperla derivare. $X$ è la tabella dei dati (una riga per esempio, più una colonna di 1 per l'intercetta $w_0$), $\mathbf{y}$ è la colonna delle risposte, $T$ scambia righe e colonne (trasposta) e l'esponente $-1$ indica la matrice inversa, l'equivalente di «dividere» (si assume che esista). Sui tre punti dell'esempio dà $a=1.5$, $b=-2/3$, con $\mathrm{MSE}\approx0.056$.
 
 \subsubsection{Errore di training, errore reale, generalizzazione}
 
@@ -639,6 +687,13 @@ Il modello rigido ha bias $-2$ e varianza $0$; quello flessibile ha bias $0$ e v
     \item \textbf{early stopping}: si interrompe l'addestramento quando l'errore di validation ricomincia a salire;
     \item \textbf{validazione}: si sceglie tutto guardando la validation, mai il test.
 \end{itemize}
+
+\noindent Due tecniche sono tipiche delle reti neurali (i modelli a neuroni della Sezione 2):
+\begin{itemize}
+    \item \textbf{dropout}: a ogni passo di training si spegne a caso una frazione dei neuroni, così la rete non può contare su nessuno in particolare; in inferenza sono tutti accesi;
+    \item \textbf{data augmentation}: si creano nuovi esempi da quelli esistenti senza cambiarne l'etichetta (immagini ruotate, traslate, specchiate).
+\end{itemize}
+\noindent Favoriscono invece l'overfitting un modello molto espressivo, pochi dati e un training molto prolungato (più epoche). Non tutto ciò che migliora una rete lo combatte: le \emph{skip connections} (2.6), scorciatoie che saltano alcuni strati, servono a far funzionare l'addestramento, non a frenare l'overfitting.
 
 \noindent Nessuna di queste elimina il problema: lo sposta sul terreno giusto, quello del compromesso tra bias e varianza.
 
@@ -745,6 +800,8 @@ Nuova giornata: $\langle \text{Sunny}, \text{Cool}, \text{High}, \text{Strong} \
 
 \noindent Ne seguono due conseguenze. Primo, \emph{ogni} funzione booleana ha un albero che la rappresenta: al limite, un ramo per ogni riga della tabella di verità. Secondo, l'albero \emph{non è unico}: cambiando l'ordine dei test se ne ottengono di diversi ma equivalenti sulle predizioni. Si sceglie allora il più semplice, per il \textbf{rasoio di Occam}: un albero enorme può non sbagliare mai sul training set e aver imparato a memoria il rumore (\textit{overfitting}, capitolo 1.2), mentre uno piccolo cattura solo le regolarità e generalizza meglio. È il programma del resto del capitolo: \emph{trovare} un albero è facile, \emph{scegliere quello giusto} è il problema.
 
+\noindent Con feature \textbf{discrete} la profondità è limitata: un test per ogni valore esaurisce la feature, che non si ripete più sullo stesso cammino. La profondità è quindi \textbf{al più il numero di feature}. Con feature continue il limite non vale, perché la stessa feature può essere ritestata con soglie diverse.
+
 \subsubsection{Costruire l'albero: entropia e information gain}
 
 \noindent Trovare l'albero più piccolo in assoluto è un problema NP-completo: non esiste un modo efficiente di provarli tutti. Si usa allora una strategia \textbf{greedy top-down} (l'algoritmo ID3): si parte dalla radice e a ogni nodo si sceglie il test che sembra migliore \emph{in quel momento}, senza tornare indietro.
@@ -841,6 +898,32 @@ H(Y \mid B) = \tfrac{51}{64}\cdot 0.936 + \tfrac{13}{64}\cdot 0.619 \approx 0.87
 \mathrm{IG}(Y,B) = 0.994 - 0.872 = 0.122.
 \]
 Vince $A$: toglie più del doppio dell'incertezza. Il peso è la parte che si sbaglia più spesso: il ramo $B=F$ è pulitissimo ($H=0.619$), ma contiene solo 13 esempi su 64, quindi non compensa l'altro ramo ancora confuso.
+
+\paragraph{Mutua informazione}
+L'information gain è un caso di \textbf{mutua informazione} tra due variabili:
+\[
+I(X,Y)=H(Y)-H(Y\mid X)=H(X)-H(X\mid Y).
+\]
+È la riduzione di incertezza su una variabile quando si osserva l'altra. È \textbf{simmetrica}, $I(X,Y)=I(Y,X)$, e non va confusa con l'entropia condizionata $H(Y\mid X)$, che è l'incertezza \emph{rimasta}.
+
+\paragraph{Cross-entropy e divergenza di Kullback-Leibler}
+Ora le distribuzioni sono due: $P$, come vanno davvero le cose, e $Q$, come il modello crede che vadano. La \textbf{cross-entropy} è la sorpresa media di chi si aspetta $Q$ mentre i casi accadono secondo $P$:
+\[
+H(P,Q)=-\sum_i P(i)\log_2 Q(i).
+\]
+Si legge: per ogni valore $i$, quanto spesso capita ($P(i)$) per quanto sorprende il modello ($-\log_2 Q(i)$). Si può dividere in due pezzi, la sorpresa inevitabile $H(P)$ più quella in eccesso dovuta agli errori del modello:
+\[
+H(P,Q)=H(P)+\mathrm{KL}(P\,\|\,Q),
+\qquad
+\mathrm{KL}(P\,\|\,Q)=\sum_i P(i)\log_2\frac{P(i)}{Q(i)}\ge0 .
+\]
+Il secondo pezzo, la \textbf{divergenza KL} (Kullback-Leibler), misura quanto $Q$ è lontana da $P$ e vale 0 solo se $Q=P$. Quindi, a $P$ fissata, la cross-entropy è \textbf{minima quando $Q=P$}, e lì vale $H(P)$. \textbf{Non è simmetrica}: in generale $H(P,Q)\neq H(Q,P)$.
+
+\smallskip
+\noindent\emph{Esempio}: $P=(\frac12,\frac14,\frac14)$, $Q=(\frac14,\frac14,\frac12)$. Entropia: $H(P)=\frac12\cdot1+\frac14\cdot2+\frac14\cdot2=1.5$. Cross-entropy (le probabilità da $P$, i logaritmi da $Q$): $H(P,Q)=\frac12\cdot2+\frac14\cdot2+\frac14\cdot1=1.75$. La differenza $0.25$ è la KL.
+
+\paragraph{L'entropia dentro la funzione obiettivo}
+Se un modello produce una distribuzione, si può aggiungere alla loss un termine sulla sua entropia. Penalizzare l'entropia (spingerla in basso) \textbf{concentra} la probabilità sui casi già più probabili; premiarla (spingerla in alto) \textbf{ridistribuisce} la probabilità in modo più uniforme.
 
 \subsubsection{Attributi continui}
 
@@ -1024,6 +1107,9 @@ F_1 = 2\cdot\frac{0.67\cdot 0.60}{0.67+0.60} \approx 0.63
 L'accuratezza del 93\% sembra ottima, ma il classificatore banale che dice sempre «ordinaria» avrebbe il 90\% con richiamo zero. Precisione, richiamo e $F_1$ mostrano la differenza: il modello trova il 60\% dello spam e, quando segnala, ha ragione due volte su tre.
 \end{esempiobox}
 
+\paragraph{Ricostruire le percentuali}
+Precisione e richiamo sono frazioni di gruppi diversi (i predetti positivi l'una, i veri positivi l'altro): per avere percentuali sull'intero dataset bisogna sapere quanto è grande l'insieme. Con il 40\% di positivi e richiamo $0.75$: $\mathrm{TP}=0.75\cdot40\%=30\%$ e $\mathrm{FN}=0.25\cdot40\%=10\%$ dei dati. I \textbf{falsi positivi non si possono ricavare}: il richiamo riguarda solo i positivi reali. Se si sa anche che la precisione è $0.6$, allora $\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})=0.6$ dà $\mathrm{FP}=20\%$. Allo stesso modo, la sola precisione non basta a trovare FP, perché non dice quanti sono i TP.
+
 \subsubsection{La soglia è una scelta}
 
 \noindent Molti modelli non restituiscono direttamente «positivo» o «negativo», ma un \textbf{punteggio} $s(\mathbf{x})$ tra 0 e 1, che si interpreta come fiducia. La decisione arriva dopo, confrontando il punteggio con una \textbf{soglia} $t$: positivo se $s(\mathbf{x}) > t$.
@@ -1044,6 +1130,8 @@ Non esiste una soglia giusta in assoluto: dipende da quanto costa un FP rispetto
     \item si fa la media dei $k$ errori di validation.
 \end{enumerate}
 Ogni esempio finisce esattamente una volta nel ruolo di validation, quindi la stima non dipende da una singola divisione. Il costo è $k$ addestramenti. Con classi sbilanciate si usa la versione \textbf{stratificata}, che mantiene in ogni parte la stessa proporzione di classi del dataset originale: altrimenti una parte potrebbe non contenere nemmeno un positivo.
+
+\noindent La validazione incrociata serve a \textbf{valutare}: non aggiunge dati e non sceglie il modello da sola. Dà una stima più affidabile della generalizzazione, che poi usiamo noi per confrontare modelli o iperparametri.
 
 \Needspace{12\baselineskip}
 \noindent\textbf{In sintesi.}
@@ -1133,6 +1221,9 @@ P(A \land B) = P(A)\,P(B).
 \]
 Poiché la formula è simmetrica, vale anche $P(B \mid A)=P(B)$: nessuno dei due eventi influenza l'altro.
 
+\paragraph{Che cosa si può dire di $P(A\mid B)$}
+Poiché $P(A\mid B)=P(A\land B)/P(B)$ e $P(B)\le1$, vale sempre $P(A\mid B)\ge P(A\land B)$. Rispetto a $P(A)$ invece non c'è regola: sapere $B$ può rendere $A$ più probabile, meno probabile o lasciarlo invariato.
+
 \noindent Graficamente, due eventi indipendenti sono «ortogonali»: $B$ occupa la stessa frazione di $A$ che occupa dell'intero $\Omega$. Nella figura sotto, $A$ è la fascia orizzontale (un terzo di $\Omega$) e $B$ la fascia verticale (anch'essa un terzo); l'intersezione vale un nono, cioè esattamente $P(A)\,P(B)$.
 \begin{center}
 \begin{tikzpicture}[scale=1.35]
@@ -1205,6 +1296,15 @@ Il ruolo del denominatore è solo \textbf{normalizzare}: rende le posterior somm
     \item \textbf{Marginal likelihood}: $P(X)$, ottenuta sommando su tutte le classi. Si dice «marginal» perché la $Y$ è stata \textbf{marginalizzata}, cioè sommata via.
 \end{itemize}
 \end{ideabox}
+
+\paragraph{Scegliere l'ipotesi più probabile}
+Bayes permette di decidere tra ipotesi guardando i dati. Abbiamo una moneta equa e una truccata con $P(\text{testa})=0.8$; ne peschiamo una a caso, la lanciamo tre volte e otteniamo testa, testa, croce. Le prior sono uguali, quindi basta confrontare le verosimiglianze dei lanci (indipendenti, data la moneta):
+\[
+P(TTC\mid\text{equa})=0.5^3=0.125,
+\qquad
+P(TTC\mid\text{truccata})=0.8\cdot0.8\cdot0.2=0.128 .
+\]
+È appena più probabile la truccata: $P(\text{truccata}\mid TTC)=0.128/(0.128+0.125)\approx0.51$. Anche dati pochi e ambigui spostano le probabilità. Il numero di ordini possibili moltiplica entrambe le verosimiglianze, quindi non cambia il confronto. Con un dado il calcolo è identico: si moltiplicano le probabilità delle facce uscite, sotto ciascuna ipotesi.
 
 \subsubsection{La distribuzione congiunta}
 
@@ -1327,6 +1427,8 @@ Con $n$ feature binarie e due classi, per la verosimiglianza servono:
 \end{tabular}
 \end{center}
 Per ogni feature e ogni classe basta un numero solo, $P(X_i=1\mid Y)$: si passa da \textbf{esponenziale a lineare}. Il guadagno vero non è la velocità di calcolo, ma il fatto che con pochi parametri bastano molti meno dati per stimarli in modo affidabile.
+
+\noindent Il conto completo dei \textbf{parametri indipendenti}, con $K$ classi e $n$ feature booleane, comprende anche le prior. Le prior sono $K-1$ (sommano a 1, l'ultima è determinata) e le verosimiglianze $K\cdot n$, per un totale di $(K-1)+Kn$. Con $K=3$ e $n=4$: $2+12=14$.
 
 \subsubsection{Classificare: contare, moltiplicare, confrontare}
 
@@ -1499,6 +1601,8 @@ perché i valori possibili sono infiniti. Anche se avessimo molti dati, ogni val
 I due parametri hanno significati precisi: $\mu$ è il centro della campana, $\sigma$ la sua larghezza. L'area totale sotto la curva vale 1, e l'area su un intervallo è la probabilità di cadere lì.
 
 \noindent Attenzione: $p(x)$ è una densità, non una probabilità, e può superare 1 se $\sigma$ è piccolo. Non è un problema, perché nel rapporto tra classi il fattore di scala si elide: conta solo quale densità è più alta.
+
+\noindent La gaussiana è l'assunzione abituale anche per una \textbf{variabile continua da predire o modellare}. La \emph{normale standard} $\mathcal{N}(0,1)$ è il caso particolare $\mu=0$, $\sigma=1$, a cui ci si riporta standardizzando i dati.
 
 \paragraph{Esempio: cani e gatti}
 Due classi, una feature (il peso). Gatti: $\mathcal{N}(\mu_1,\sigma_1^2)$, con $\mu_1$ più piccolo; cani: $\mathcal{N}(\mu_2,\sigma_2^2)$ con $\mu_2>\mu_1$. Dato un nuovo peso $x$, si guardano le due densità in quel punto e si sceglie la più alta, corretta per le prior.
@@ -1750,6 +1854,8 @@ La regressione logistica assume che i \textbf{log-odds siano lineari} nelle feat
 
 \noindent Si sceglie la classe 1 se $P(Y{=}1\mid\mathbf{x})\ge0.5$, cioè se $z\ge0$: la \textbf{frontiera} è l'iperpiano $w_0+\mathbf{w}\cdot\mathbf{x}=0$. Più ci si allontana, più $|z|$ cresce e la probabilità si avvicina a 0 o 1: la sigmoide misura la \emph{confidenza}.
 
+\noindent Due limiti da ricordare. \textbf{Bilanciamento}: la predizione dipende dalle proporzioni tra le classi nel training, che entrano soprattutto nel bias $w_0$; con pochi positivi il modello tende a rispondere «negativo». \textbf{Confronti}: essendo lineare, ogni feature contribuisce da sola, quindi il modello è in difficoltà quando la classe dipende da un confronto tra feature (per esempio $p_1=p_2$). Feature irrilevanti o correlate sono un problema molto minore.
+
 \begin{esempiobox}{Ore di studio e promozione}
 Una feature $x$ (ore di studio), pesi $w_0=-4$, $w_1=1$, quindi $z=x-4$.
 \begin{center}
@@ -1850,7 +1956,7 @@ Un'\textbf{epoca} è un passaggio completo sul training set. Il dataset si rimes
 \noindent Per applicare l'aggiornamento serve $\partial\mathrm{LL}/\partial w_i$. La derivata di una somma è la somma delle derivate, quindi calcoliamo il contributo di un solo esempio (omettendo l'apice $\ell$) con la regola della catena: $\mathrm{LL}$ dipende da $w_i$ solo tramite $z$, e $z=\sum_i w_i x_i$.
 
 \begin{enumerate}
-    \item \textbf{Derivata della sigmoide.} $\dfrac{\partial\sigma}{\partial z}=\dfrac{e^{-z}}{(1+e^{-z})^2}=\sigma(z)\big(1-\sigma(z)\big)$, perché $\frac{e^{-z}}{1+e^{-z}}=1-\sigma(z)$. Vale al massimo $\frac14$ (in $z=0$) e tende a 0 quando $|z|$ è grande.
+    \item \textbf{Derivata della sigmoide.} $\dfrac{\partial\sigma}{\partial z}=\dfrac{e^{-z}}{(1+e^{-z})^2}=\sigma(z)\big(1-\sigma(z)\big)$, perché $\frac{e^{-z}}{1+e^{-z}}=1-\sigma(z)$. Vale al massimo $\frac14$ (in $z=0$) e tende a 0 quando $|z|$ è grande, sia a $-\infty$ sia a $+\infty$: la derivata \textbf{non è monotona}, cresce fino a 0 e poi decresce, simmetrica rispetto a $z=0$.
     \item \textbf{Derivata dei logaritmi.} Con $\alpha=\sigma(z)$: $\dfrac{\partial\ln\alpha}{\partial z}=\dfrac{\alpha(1-\alpha)}{\alpha}=1-\alpha$ e $\dfrac{\partial\ln(1-\alpha)}{\partial z}=-\dfrac{\alpha(1-\alpha)}{1-\alpha}=-\alpha$.
     \item \textbf{Derivata del punteggio.} $\dfrac{\partial z}{\partial w_i}=x_i$: nella somma sopravvive solo $w_ix_i$.
     \item \textbf{Un esempio.}
@@ -1926,6 +2032,8 @@ Con due classi si ritrova la sigmoide. Esempio con $\mathbf{z}=(2,1,0.1)$: $e^{z
 \frac{\partial\mathrm{LL}}{\partial w_{ki}}=\sum_\ell x_i^\ell\big(y_k^\ell-P(Y{=}k\mid\mathbf{x}^\ell)\big).
 \]
 
+\noindent Da ricordare sulla softmax: ogni valore sta in $(0,1)$ e la somma è 1 \textbf{sulle classi, per un singolo input} (non sugli esempi di un batch). Con tre o più classi può succedere che nessuna superi $0.5$. Nella \textbf{regressione multinomiale} con $n$ feature e $K$ classi i parametri sono $nK+K$: ogni feature ha un peso diverso per ogni classe.
+
 \paragraph{Modelli lineari in alta dimensione}
 Un modello lineare sembra debole, ma con molte feature i punti diventano \emph{radi} e separarli con un iperpiano è più facile. Caso di studio: \textbf{MNIST}, immagini $28\times28$ di cifre scritte a mano, 60\,000 di training e 10\,000 di test. Ogni pixel è una feature: $28\cdot28=784$ feature. Con penalità $L_1$ una regressione multinomiale azzera il 25\% dei pesi, raggiunge il 92.57\% di accuratezza sul test e si addestra in circa 22 secondi.
 
@@ -1976,9 +2084,20 @@ Un modello lineare sembra debole, ma con molte feature i punti diventano \emph{r
 
 \section{Reti neurali e deep learning}
 
+\noindent \textbf{Come è fatta questa sezione.} Prima le basi: che cos'è una rete e come impara (2.1--2.5). Poi le architetture, un argomento per capitolo: immagini (2.6), sequenze (2.7), attenzione (2.8), Transformer (2.9). Poi come si combinano (2.10--2.11) e infine modelli generativi e dati senza etichette (2.12--2.13).
+
+\noindent \textbf{Il filo del discorso in cinque frasi.}
+\begin{enumerate}[1.]
+    \item Un \textbf{neurone} fa una somma pesata degli ingressi e poi la «schiaccia» con una funzione.
+    \item Tanti neuroni in più \textbf{strati} formano una rete, che sa rappresentare forme molto complicate.
+    \item La rete \textbf{impara} correggendo i pesi per ridurre l'errore; la \textbf{backpropagation} dice di quanto correggere ciascuno.
+    \item Per le \textbf{immagini} conviene guardare un pezzetto alla volta (CNN).
+    \item Per le \textbf{sequenze} (testo, audio) serve ricordare o confrontare gli elementi tra loro (LSTM, attenzione, Transformer).
+\end{enumerate}
+
 \subsection{Deep Learning in breve}
 
-\noindent Il \textbf{Deep Learning} (DL) è un ramo del Machine Learning, quindi ha lo stesso paradigma visto finora: un modello con parametri $\mathbf{w}$, una loss da minimizzare, la discesa del gradiente per stimare i parametri. Cambia la \emph{forma} del modello, molto più ricca.
+\noindent Il \textbf{Deep Learning} (DL) è un ramo del Machine Learning. La ricetta è la stessa vista finora: un modello con dei parametri $\mathbf{w}$ (numeri da regolare), una loss (la misura dell'errore) e la discesa del gradiente per regolare i parametri. Cambia solo la \emph{forma} del modello, che è molto più ricca.
 
 \begin{center}
 \begin{tikzpicture}[scale=0.85]
@@ -2009,7 +2128,7 @@ Il DL si applica a tutti i problemi adatti al ML, ma è insuperabile quando le f
 \end{tabular}
 \end{center}
 
-\noindent Finora le feature erano poche e scelte a mano (\emph{Outlook}, \emph{Wind}). Con migliaia di pixel è impossibile progettarle a mano: serve un modello che le \textbf{costruisca da solo}, combinando quelle elementari in livelli successivi (bordi $\to$ forme $\to$ oggetti). Lo stesso MNIST con regressione logistica, un modello \emph{lineare}, arrivava al 92.6\%: le reti neurali fanno meglio perché non sono limitate a combinazioni lineari dei pixel.
+\noindent Finora le feature erano poche e scelte da noi (\emph{Outlook}, \emph{Wind}). Un'immagine ha migliaia di pixel, e nessun pixel da solo dice qualcosa: non possiamo inventare a mano le feature utili. Serve un modello che le \textbf{costruisca da solo}, a tappe: dai pixel ai bordi, dai bordi alle forme, dalle forme agli oggetti. Sul dataset di cifre scritte a mano MNIST la regressione logistica, che è \emph{lineare}, arrivava al 92.6\%; le reti neurali fanno meglio perché non sono limitate a sommare pixel.
 
 \paragraph{Perché «deep»}
 La tecnica di base sono le \textbf{reti neurali}, e «profondo» ha due significati collegati:
@@ -2041,11 +2160,24 @@ La tecnica di base sono le \textbf{reti neurali}, e «profondo» ha due signific
 
 \subsubsection{Il neurone}
 
-\noindent Dati gli ingressi $x_1,\dots,x_n$, il neurone calcola
+\noindent Un neurone è una piccola calcolatrice che fa due passi:
+\begin{enumerate}[1.]
+    \item moltiplica ogni ingresso per un \textbf{peso} (quanto conta quell'ingresso), somma tutto e aggiunge un \textbf{bias} (un valore fisso che sposta la soglia);
+    \item passa il risultato $z$ a una \textbf{funzione di attivazione} $\varphi$, che decide che cosa esce.
+\end{enumerate}
+In formula, con ingressi $x_1,\dots,x_n$:
 \[
 \text{uscita}=\varphi\Big(\underbrace{\sum_{i=1}^n w_i x_i+b}_{z}\Big)=\varphi(\mathbf{w}\cdot\mathbf{x}+b),
 \]
-dove $w_i$ sono i \textbf{pesi} (uno per ingresso), $b$ è il \textbf{bias} (come $w_0$ nella regressione logistica: equivale a un ingresso fisso $+1$ con peso $b$) e $\varphi$ è la \textbf{funzione di attivazione}. La parte $z=\mathbf{w}\cdot\mathbf{x}+b$ è un modello lineare.
+dove $w_i$ sono i pesi, $b$ è il bias (come $w_0$ nella regressione logistica: equivale a un ingresso fisso $+1$ con peso $b$) e $\mathbf{w}\cdot\mathbf{x}$ è solo un modo breve di scrivere la somma $w_1x_1+\dots+w_nx_n$. La parte $z$ è un modello lineare.
+
+\begin{esempiobox}{Un neurone con i numeri}
+Due ingressi $x_1=2$, $x_2=1$; pesi $w_1=0.5$, $w_2=-1$; bias $b=1$; attivazione sigmoide.
+\[
+z=0.5\cdot2+(-1)\cdot1+1=1,\qquad \sigma(1)\approx0.73 .
+\]
+Il neurone «dice» 0.73. Il peso positivo spinge l'uscita in alto quando $x_1$ cresce, quello negativo la spinge in basso quando cresce $x_2$.
+\end{esempiobox}
 
 \begin{center}
 \begin{tikzpicture}[>=Stealth, every node/.style={font=\small}, scale=0.9]
@@ -2066,6 +2198,8 @@ dove $w_i$ sono i \textbf{pesi} (uno per ingresso), $b$ è il \textbf{bias} (com
 \end{center}
 
 \noindent Con $\varphi=\sigma$ il neurone è \emph{esattamente} la regressione logistica $\sigma(\mathbf{w}\cdot\mathbf{x}+b)$; con $\varphi(z)=z$ è una regressione lineare. La novità delle reti non è il neurone ma il \emph{collegare molti neuroni}.
+
+\noindent I parametri di un neurone sono $n+1$: crescono \textbf{linearmente} con il numero di ingressi. Un neurone da solo non può imparare qualunque funzione (vedi lo XOR più avanti).
 
 \paragraph{Funzioni di attivazione}
 La funzione di attivazione è lo «scatto» del neurone. Le scelte comuni:
@@ -2131,7 +2265,7 @@ Il neurone corticale raccoglie ingressi dagli altri neuroni attraverso i dendrit
 \[
 \text{uscita}=\begin{cases}1&\text{se }\mathbf{w}\cdot\mathbf{x}+b\ge0\\0&\text{altrimenti.}\end{cases}
 \]
-L'insieme dei punti con $\mathbf{w}\cdot\mathbf{x}+b=0$ è un \textbf{iperpiano}: in due dimensioni una retta, che divide il piano in due regioni (uscita 1 da un lato, 0 dall'altro). Un percettrone può quindi rappresentare solo problemi \textbf{linearmente separabili}.
+In parole: se la somma pesata supera la soglia risponde 1, altrimenti 0. I punti in cui la somma vale esattamente zero ($\mathbf{w}\cdot\mathbf{x}+b=0$) formano un confine dritto: con due ingressi è una \textbf{retta}, in più dimensioni si chiama \textbf{iperpiano}. Da un lato l'uscita è 1, dall'altro 0. Un percettrone risolve quindi solo problemi \textbf{linearmente separabili}, cioè quelli in cui basta un taglio dritto per separare le due classi.
 
 \begin{esempiobox}{Porte logiche con un percettrone}
 \textbf{AND}: $w_1=w_2=1$, $b=-1.5$, quindi $z=x_1+x_2-1.5$.
@@ -2165,7 +2299,7 @@ Lo XOR (OR esclusivo) vale 1 per $(0,1)$ e $(1,0)$, 0 per $(0,0)$ e $(1,1)$. I p
 \end{tikzpicture}
 \end{center}
 
-\noindent Se la NAND è universale, perché il percettrone è incompleto? Perché per le funzioni non linearmente separabili bisogna \textbf{comporre} più percettroni su più strati (\emph{Multi-Layer Perceptron}). Per lo XOR bastano due strati: uno strato nascosto con $h_1=\mathrm{OR}(x_1,x_2)$ e $h_2=\mathrm{NAND}(x_1,x_2)$, e un neurone di uscita $\mathrm{AND}(h_1,h_2)$.
+\noindent La soluzione è \textbf{mettere i percettroni in fila}, su più strati (\emph{Multi-Layer Perceptron}). Ragionando in parole: «XOR» vuol dire «almeno uno dei due (OR) \emph{ma non entrambi} (NAND)». Quindi due neuroni nascosti calcolano $h_1=\mathrm{OR}(x_1,x_2)$ e $h_2=\mathrm{NAND}(x_1,x_2)$, e un neurone di uscita fa $\mathrm{AND}(h_1,h_2)$. Controlla la riga $(1,1)$ nella tabella: $h_1=1$ ma $h_2=0$, quindi l'uscita è 0.
 
 \begin{center}
 \small
@@ -2186,13 +2320,13 @@ Geometricamente, i due neuroni nascosti tracciano due rette parallele e l'uscita
 
 \subsubsection{L'attivazione è l'unica fonte di non linearità}
 
-\noindent Prendiamo due strati \emph{senza} attivazione, cioè con $\varphi(z)=z$. Il primo calcola $\mathbf{h}=W_1\mathbf{x}$, il secondo $\mathbf{y}=W_2\mathbf{h}$. Insieme:
+\noindent A che cosa serve l'attivazione $\varphi$? Proviamo a toglierla. Il primo strato calcola $\mathbf{h}=W_1\mathbf{x}$, il secondo $\mathbf{y}=W_2\mathbf{h}$ (qui $W_1$ e $W_2$ sono le tabelle dei pesi dei due strati). Sostituendo il primo nel secondo:
 \[
 \mathbf{y}=W_2(W_1\mathbf{x})=\underbrace{(W_2W_1)}_{W}\mathbf{x}=W\mathbf{x}.
 \]
-Il prodotto di due matrici è una matrice: i due strati si \emph{riducono a uno}, e lo stesso vale per dieci o cento strati. Una rete profonda ma lineare è un modello lineare, come la regressione logistica, e sa tracciare solo iperpiani. Esempio con un ingresso: $h=2x$, $y=3h$ danno $y=6x$.
+Ma $W_2W_1$ è di nuovo una sola tabella di pesi: i due strati \emph{equivalgono a uno}. Vale anche con cento strati. Con un solo numero si vede bene: se $h=2x$ e $y=3h$, allora $y=6x$, una retta. Senza attivazione una rete profonda sa fare solo tagli dritti, come la regressione logistica.
 
-\noindent Con una non linearità in mezzo il calcolo $\mathbf{y}=W_2\,\varphi(W_1\mathbf{x})$ \emph{non} si semplifica più. Esempio: $h=\max(0,2x)$, $y=3h$.
+\noindent Se invece tra i due strati mettiamo una funzione non lineare, la scorciatoia non è più possibile. Esempio con la ReLU: $h=\max(0,2x)$ (se il numero è negativo diventa 0), poi $y=3h$.
 \begin{center}
 \small
 \begin{tabular}{c|ccccc}
@@ -2207,7 +2341,7 @@ Il grafico non è più una retta: resta a 0 per $x<0$ e sale come $6x$ per $x>0$
 
 \subsubsection{Sommare gomiti: funzioni a tratti}
 
-\noindent Ogni neurone ReLU contribuisce con un gomito; sommando molti gomiti si approssima una curva qualunque, come ricostruire una linea curva con tanti segmenti dritti. In figura, tre ReLU (grigio) e la loro somma (blu), con tre cambi di pendenza:
+\noindent Ogni neurone ReLU disegna un «gomito»: piatto da una parte, in salita dall'altra. Sommando tanti gomiti si può imitare qualunque curva, come si disegna un cerchio con tanti segmenti dritti. Nella figura, tre ReLU (grigio) e la loro somma (blu):
 
 \begin{center}
 \begin{tikzpicture}
@@ -2222,17 +2356,25 @@ Il grafico non è più una retta: resta a 0 per $x<0$ e sale come $6x$ per $x>0$
 \end{tikzpicture}
 \end{center}
 
-\noindent Una rete con ReLU calcola quindi una funzione \textbf{continua e affine a tratti}: \emph{affine} significa «lineare più una costante» (in 1D una retta, in 2D un piano), \emph{a tratti} che lo spazio di ingresso è diviso in \textbf{regioni} e in ciascuna la rete si comporta come una mappa affine. In 2D i gomiti diventano spigoli e le regioni poligoni: la rete «piega» il piano come un foglio. Esempio in 1D: $f(x)=\mathrm{ReLU}(x)-\mathrm{ReLU}(x-1)-\mathrm{ReLU}(x-2)$ vale $0$ per $x<0$, $x$ per $0\le x<1$, $1$ per $1\le x<2$, $3-x$ per $x\ge2$, con pendenze $0,\,1,\,0,\,-1$.
+\noindent Una rete con ReLU calcola quindi una funzione \textbf{continua e affine a tratti}, cioè fatta di pezzi dritti attaccati senza salti (\emph{affine} = «lineare più una costante»). Lo spazio degli ingressi è diviso in \textbf{regioni}, e in ogni regione la rete si comporta in modo «dritto». Con due ingressi è come piegare un foglio di carta: ogni faccia è piatta, ma l'insieme ha una forma complessa.
 
-\noindent Questo è il senso del \textbf{teorema di approssimazione universale}: una rete con \emph{un solo} strato nascosto abbastanza largo, con attivazione non lineare, approssima qualunque funzione continua con la precisione che si vuole. Ma dice che la rete \emph{esiste}, non come trovarne i pesi né quanti neuroni servano.
+\noindent Esempio con un ingresso: $f(x)=\mathrm{ReLU}(x)-\mathrm{ReLU}(x-1)-\mathrm{ReLU}(x-2)$ vale
+\begin{itemize}
+    \item $0$ per $x<0$ (pendenza 0);
+    \item $x$ per $0\le x<1$ (sale);
+    \item $1$ per $1\le x<2$ (piatta);
+    \item $3-x$ per $x\ge2$ (scende).
+\end{itemize}
+
+\noindent Questo è il senso del \textbf{teorema di approssimazione universale}: una rete con \emph{un solo} strato nascosto, abbastanza largo e con attivazione non lineare, può approssimare qualunque funzione continua con la precisione che si vuole. Attenzione: dice che la rete giusta \emph{esiste}, non come trovarne i pesi né quanti neuroni servono.
 
 \subsubsection{Perché la profondità conviene}
 
-\noindent Se uno strato basta in teoria, perché usarne molti? Per il \textbf{costo}: con una rete \emph{shallow} il numero di neuroni necessari per funzioni complesse cresce in modo esponenziale. Il numero $R$ di regioni di una rete con $n$ neuroni per strato, ingresso di dimensione $d$ e $L$ strati cresce all'incirca come
+\noindent Se uno strato basta in teoria, perché usarne molti? Per risparmiare. Con un solo strato i neuroni necessari per funzioni complesse crescono in modo esponenziale. Con più strati, invece, ogni strato \textbf{piega un foglio già piegato}, e il numero di regioni si \textbf{moltiplica}. Chiamando $R$ il numero di regioni, $n$ i neuroni per strato, $d$ il numero di ingressi e $L$ il numero di strati, all'incirca:
 \[
 R=\mathcal{O}\!\big(n^{\,dL}\big):
 \]
-ogni strato piega lo spazio già piegato dal precedente, quindi le pieghe si \textbf{moltiplicano}.
+Non serve ricordare i dettagli: conta che $L$ (la profondità) sta \emph{all'esponente}. La notazione $\mathcal{O}(\cdot)$ significa «cresce come».
 
 \begin{esempiobox}{Stesse regioni, un quinto dei neuroni}
 Vogliamo circa $10^4$ regioni con $d=2$ feature.
@@ -2249,10 +2391,16 @@ La profondità serve a ottenere la complessità giusta con \emph{meno} parametri
 
 \subsection{Addestramento e backpropagation}
 
-\noindent Addestrare una rete non è concettualmente diverso dall'addestrare la regressione logistica: si definisce una loss e la si minimizza rispetto ai parametri. Cambia che i parametri sono ora \textbf{tutti} i pesi e i bias di tutti gli strati, raccolti in un vettore $\boldsymbol{\theta}$ (anche milioni di numeri).
+\noindent Addestrare una rete è la stessa cosa che addestrare la regressione logistica: si misura l'errore e si correggono i parametri per ridurlo. La differenza è che ora i parametri sono \textbf{tutti} i pesi e i bias di tutti gli strati (anche milioni), raccolti in un unico elenco $\boldsymbol{\theta}$. Il giro si ripete tante volte:
+\begin{enumerate}[1.]
+    \item \textbf{forward}: faccio passare degli esempi nella rete e guardo che cosa risponde;
+    \item \textbf{loss}: misuro quanto sbaglia;
+    \item \textbf{backward}: calcolo quanta colpa ha ciascun peso;
+    \item \textbf{aggiornamento}: sposto ogni peso di un piccolo passo nel verso che riduce l'errore.
+\end{enumerate}
 
 \paragraph{Forward pass}
-Si prende un \textbf{batch} di esempi, lo si fa passare in parallelo attraverso la rete e si calcola l'uscita $\hat{y}$. Confrontandola con l'etichetta vera si ottiene la \textbf{loss} $E(\boldsymbol{\theta})$, un solo numero che dice quanto la rete sbaglia. Questo giro, dall'ingresso all'uscita, è il \textbf{forward pass}.
+Si prende un gruppo di esempi (\textbf{batch}), lo si fa passare nella rete dall'ingresso all'uscita e si ottiene la previsione $\hat{y}$. Confrontandola con la risposta vera si calcola la \textbf{loss} $E(\boldsymbol{\theta})$: un solo numero, tanto più grande quanto più la rete sbaglia.
 
 \begin{center}
 \begin{tikzpicture}[x=1.6cm, y=0.7cm, every node/.style={font=\small}]
@@ -2271,54 +2419,58 @@ Si prende un \textbf{batch} di esempi, lo si fa passare in parallelo attraverso 
 \end{tikzpicture}
 \end{center}
 
-\noindent Poi vorremmo aggiustare i parametri per far scendere $E$: alcuni su, altri giù, chi poco e chi molto. Lo dice il \textbf{gradiente} $\nabla_{\boldsymbol{\theta}}E=[\partial E/\partial\theta_1,\partial E/\partial\theta_2,\dots]^T$, e si aggiorna $\boldsymbol{\theta}\leftarrow\boldsymbol{\theta}-\eta\nabla_{\boldsymbol{\theta}}E$ come nella regressione logistica. Il problema è \emph{calcolarlo} con un milione di parametri. Il forward pass serve a \emph{misurare} l'errore; il \textbf{backward pass} a capire \emph{di chi è la colpa} e in che misura.
+\noindent Ora vogliamo abbassare $E$. Per ogni parametro ci chiediamo: «se lo aumento di pochissimo, l'errore sale o scende, e di quanto?». La risposta è la derivata $\partial E/\partial\theta_i$; l'elenco di tutte le risposte è il \textbf{gradiente} $\nabla_{\boldsymbol{\theta}}E$. Poi ci si muove nel verso opposto, con un passo lungo $\eta$:
+\[
+\boldsymbol{\theta}\leftarrow\boldsymbol{\theta}-\eta\,\nabla_{\boldsymbol{\theta}}E .
+\]
+Il difficile è \emph{calcolare} il gradiente con un milione di parametri. Il forward pass \emph{misura} l'errore; il \textbf{backward pass} capisce \emph{di chi è la colpa}.
 
 \subsubsection{La regola della catena}
 
-\noindent Una rete è una \textbf{composizione} di funzioni: l'uscita dello strato 1 è l'ingresso dello strato 2. Per derivare una composizione $h(x)=f(g(x))$ serve la \textbf{regola della catena}:
+\noindent Una rete è una \textbf{catena} di funzioni: l'uscita di uno strato è l'ingresso del successivo. Come in una catena di ingranaggi: se il primo fa fare 3 giri al secondo per ogni giro suo, e il secondo ne fa fare 2 al terzo, in totale sono $3\times2=6$ giri. Le sensibilità \textbf{si moltiplicano}. Per le derivate è la \textbf{regola della catena}:
 \[
 h'(x)=f'\big(g(x)\big)\cdot g'(x),
 \]
-cioè la derivata è il prodotto delle derivate delle singole funzioni, valutate nell'ordine giusto. Esempio: $h(x)=\sigma(3x+1)$, con $g(x)=3x+1$ e $f=\sigma$:
+cioè: derivata della funzione esterna (calcolata nel punto $g(x)$) per derivata di quella interna. Esempio: $h(x)=\sigma(3x+1)$, con dentro $g(x)=3x+1$ e fuori $f=\sigma$:
 \[
 h'(x)=\sigma'(3x+1)\cdot3,
 \qquad
 h'(0)=3\,\sigma'(1)=3\cdot0.1966\approx0.59 .
 \]
-Il 3 è la pendenza della parte lineare, $\sigma'(1)$ la sensibilità della sigmoide nel punto raggiunto. Con tre funzioni in fila i fattori sono tre: ogni strato in più aggiunge un fattore al prodotto, quindi la derivata rispetto a un peso dei primi strati è un prodotto \emph{molto lungo}. Se un fattore è zero, l'intero prodotto è zero: ecco perché la soglia, con derivata nulla quasi ovunque, impedisce di imparare.
+Il fattore 3 dice quanto cambia $3x+1$ quando cambia $x$; il fattore $\sigma'(1)$ quanto cambia la sigmoide in quel punto. Con tre funzioni in fila i fattori sono tre. Quindi per un peso dei primi strati il prodotto è \emph{molto lungo}, e se un solo fattore è zero tutto il prodotto è zero: per questo la soglia, con derivata nulla quasi ovunque, impedisce di imparare.
 
 \subsubsection{Notazione e le quattro regole}
 
-\noindent Per lo strato $\ell$, sia $\mathbf{x}^\ell$ il suo ingresso, e
+\noindent Prima i nomi. L'apice $\ell$ indica il numero dello strato (non è una potenza). Ogni strato riceve un ingresso $\mathbf{x}^\ell$ e fa i due passi del neurone:
 \[
 \mathbf{z}^\ell=\mathbf{b}^\ell+W^\ell\mathbf{x}^\ell,
 \qquad
 \mathbf{a}^\ell=\sigma(\mathbf{z}^\ell),
 \]
-con $\mathbf{z}^\ell$ l'\textbf{ingresso pesato} (quello che entra nell'attivazione) e $\mathbf{a}^\ell$ le \textbf{attivazioni} dello strato. L'uscita di uno strato è l'ingresso del successivo: $\mathbf{x}^{\ell+1}=\mathbf{a}^\ell$, e $\mathbf{x}^1=\mathbf{x}$. Se lo strato $\ell$ ha $n_\ell$ neuroni, $W^\ell$ è una matrice $n_\ell\times n_{\ell-1}$ e $\mathbf{b}^\ell$ ha $n_\ell$ elementi. La rete calcola la composizione $\sigma\big(\mathbf{b}^L+W^L\cdots\sigma(\mathbf{b}^1+W^1\mathbf{x})\big)$.
+dove $\mathbf{z}^\ell$ è l'\textbf{ingresso pesato} (la somma pesata) e $\mathbf{a}^\ell$ l'\textbf{attivazione} (ciò che esce). L'uscita di uno strato è l'ingresso del successivo ($\mathbf{x}^{\ell+1}=\mathbf{a}^\ell$), e il primo ingresso sono i dati ($\mathbf{x}^1=\mathbf{x}$). Se lo strato $\ell$ ha $n_\ell$ neuroni, $W^\ell$ è una tabella $n_\ell\times n_{\ell-1}$ (una riga per neurone, una colonna per ingresso) e $\mathbf{b}^\ell$ ha $n_\ell$ bias. L'ultimo strato è il numero $L$. L'intera rete è quindi $\sigma\big(\mathbf{b}^L+W^L\cdots\sigma(\mathbf{b}^1+W^1\mathbf{x})\big)$.
 
-\noindent Definiamo per ogni strato l'\textbf{errore} $\boldsymbol{\delta}^\ell=\partial E/\partial\mathbf{z}^\ell$: la derivata della loss rispetto all'ingresso pesato di ogni neurone, cioè la sua «responsabilità» nell'errore finale. Le quattro regole sono:
+\noindent L'ingrediente chiave è l'\textbf{errore} di ogni neurone, $\boldsymbol{\delta}^\ell=\partial E/\partial\mathbf{z}^\ell$. Si legge: «quanto cambierebbe l'errore finale se la somma pesata di questo neurone cambiasse un pochino». È la sua \textbf{quota di colpa}. L'idea della backpropagation è: calcolo la colpa all'uscita (lì è facile), poi la distribuisco all'indietro, strato dopo strato. Le quattro regole:
 \begin{align*}
 \text{(BP1)}&\quad \boldsymbol{\delta}^L=\nabla_{\mathbf{a}^L}E\odot\sigma'(\mathbf{z}^L) &&\text{(uscita)}\\
 \text{(BP2)}&\quad \boldsymbol{\delta}^\ell=(W^{\ell+1})^T\boldsymbol{\delta}^{\ell+1}\odot\sigma'(\mathbf{z}^\ell) &&\text{(all'indietro)}\\
 \text{(BP3)}&\quad \partial E/\partial b_j^\ell=\delta_j^\ell &&\text{(bias)}\\
 \text{(BP4)}&\quad \partial E/\partial w_{jk}^\ell=a_k^{\ell-1}\,\delta_j^\ell &&\text{(peso)}
 \end{align*}
-dove $\odot$ è il \textbf{prodotto di Hadamard}, cioè componente per componente. Come si leggono:
+dove $\odot$ significa «moltiplica elemento per elemento» (\textbf{prodotto di Hadamard}) e $^T$ significa matrice trasposta (righe scambiate con colonne). In $w_{jk}^\ell$ l'indice $j$ è il neurone che riceve e $k$ quello che manda. In parole:
 \begin{itemize}
-    \item \textbf{BP1}: all'uscita l'errore si calcola direttamente. Con loss quadratica $E=\frac12\|\mathbf{y}-\mathbf{a}^L\|^2$ si ha $\nabla_{\mathbf{a}^L}E=\mathbf{a}^L-\mathbf{y}$, moltiplicato per la sensibilità locale $\sigma'(\mathbf{z}^L)$.
-    \item \textbf{BP2}, il cuore: l'errore dello strato $\ell$ è quello dello strato successivo, fatto \textbf{tornare indietro} dalla trasposta $(W^{\ell+1})^T$ (così ogni neurone riceve la parte di errore che ha contribuito a produrre) e filtrato da $\sigma'(\mathbf{z}^\ell)$.
-    \item \textbf{BP3}: il bias entra in $\mathbf{z}$ con coefficiente 1, quindi la sua derivata è $\delta$.
-    \item \textbf{BP4}: il gradiente di un peso è (\textbf{attivazione che entra}) $\times$ (\textbf{errore del neurone che la riceve}): è la formula $x_i(y-\alpha)$ della regressione logistica, ripetuta per ogni connessione.
+    \item \textbf{BP1, parti dall'uscita}: colpa = (quanto è sbagliata l'uscita) $\times$ (quanto il neurone è sensibile). Con loss quadratica $E=\frac12\|\mathbf{y}-\mathbf{a}^L\|^2$ il primo pezzo è semplicemente $\mathbf{a}^L-\mathbf{y}$ (previsto meno vero), il secondo è $\sigma'(\mathbf{z}^L)$.
+    \item \textbf{BP2, torna indietro} (il cuore): la colpa di un neurone è la somma delle colpe dei neuroni a cui manda il segnale, ognuna pesata con il peso del collegamento (questo fa $(W^{\ell+1})^T$), poi moltiplicata per la sua sensibilità $\sigma'(\mathbf{z}^\ell)$. Chi ha contribuito di più si prende più colpa.
+    \item \textbf{BP3, correggi il bias}: il bias entra nella somma moltiplicato per 1, quindi il suo gradiente è proprio $\delta$.
+    \item \textbf{BP4, correggi il peso}: gradiente = (\textbf{segnale che passa} sul collegamento) $\times$ (\textbf{colpa del neurone che lo riceve}). Se sul collegamento non passa niente, quel peso non ha colpe. È la stessa forma «ingresso $\times$ errore» della regressione logistica, ripetuta per ogni collegamento.
 \end{itemize}
-Controllo delle dimensioni: $\boldsymbol{\delta}^{\ell+1}\in\mathbb{R}^{n_{\ell+1}}$ e $(W^{\ell+1})^T$ è $n_\ell\times n_{\ell+1}$, quindi il prodotto è in $\mathbb{R}^{n_\ell}$, come serve.
+Controllo delle dimensioni (si può saltare): $\boldsymbol{\delta}^{\ell+1}$ ha $n_{\ell+1}$ numeri e $(W^{\ell+1})^T$ è $n_\ell\times n_{\ell+1}$, quindi il prodotto ha $n_\ell$ numeri, uno per neurone, come serve.
 
 \begin{esempiobox}{Backpropagation con i numeri}
-Rete minima: un ingresso, un neurone nascosto, un neurone di uscita, entrambi con sigmoide; loss $E=\frac12(y-a^2)^2$. Dati $x=1$, $y=1$; pesi $w_1=w_2=1$, $b_1=b_2=0$.
+La rete più piccola possibile: ingresso $x \to$ un neurone nascosto $\to$ un neurone di uscita, entrambi con sigmoide. Loss $E=\frac12(y-a^2)^2$, dove $a^2$ è l'uscita dello strato 2 (\emph{non} un quadrato). Dati $x=1$, risposta vera $y=1$; pesi $w_1=w_2=1$, bias $b_1=b_2=0$.
 
-\smallskip\noindent\textbf{Forward.} $z^1=1\Rightarrow a^1=\sigma(1)=0.7311$; $z^2=0.7311\Rightarrow a^2=\sigma(0.7311)=0.6750$; $E=\frac12(1-0.6750)^2=0.0528$.
+\smallskip\noindent\textbf{1. Forward} (quanto rispondo?). Neurone nascosto: $z^1=w_1x+b_1=1$, $a^1=\sigma(1)=0.7311$. Uscita: $z^2=w_2a^1+b_2=0.7311$, $a^2=\sigma(0.7311)=0.6750$. Errore: $E=\frac12(1-0.6750)^2=0.0528$. La rete dice 0.675, ma doveva dire 1.
 
-\smallskip\noindent\textbf{Backward.} $\sigma'(z^1)=a^1(1-a^1)=0.1966$, $\sigma'(z^2)=0.2194$.
+\smallskip\noindent\textbf{2. Backward} (di chi è la colpa?). Servono le sensibilità; per la sigmoide vale $\sigma'(z)=a(1-a)$: $\sigma'(z^1)=0.1966$, $\sigma'(z^2)=0.2194$. Poi si parte dall'uscita e si torna indietro:
 \begin{align*}
 \text{(BP1)}\quad&\delta^2=(a^2-y)\,\sigma'(z^2)=(-0.3250)(0.2194)=-0.0713\\
 \text{(BP2)}\quad&\delta^1=w_2\,\delta^2\,\sigma'(z^1)=(1)(-0.0713)(0.1966)=-0.0140
@@ -2336,20 +2488,76 @@ Rete minima: un ingresso, un neurone nascosto, un neurone di uscita, entrambi co
     \bottomrule
 \end{tabular}
 \end{center}
-\textbf{Aggiornamento} con $\eta=1$ (esagerato apposta): $w_1=1.0140$, $b_1=0.0140$, $w_2=1.0521$, $b_2=0.0713$. Nuovo forward: $a^1=0.7365$, $a^2=0.6998$, $E\approx0.0451<0.0528$. La loss è scesa. Nota: $\delta^1$ è cinque volte più piccolo di $\delta^2$: tornando indietro l'errore si indebolisce. È l'indizio del problema della sezione seguente.
+I gradienti sono negativi: vuol dire che aumentando quei pesi l'errore \emph{scende}.
+
+\smallskip\noindent\textbf{3. Aggiornamento} $w\leftarrow w-\eta\,\partial E/\partial w$, con $\eta=1$ (esagerato apposta): $w_1=1.0140$, $b_1=0.0140$, $w_2=1.0521$, $b_2=0.0713$.
+
+\smallskip\noindent\textbf{4. Controllo.} Rifacendo il forward: $a^1=0.7365$, $a^2=0.6998$, $E\approx0.0451<0.0528$. La rete si è avvicinata alla risposta giusta. Nota: $\delta^1$ è cinque volte più piccolo di $\delta^2$, cioè tornando indietro la colpa si affievolisce. È l'indizio del problema di 2.5.
 \end{esempiobox}
 
-\noindent Perché non basta provare: calcolare i gradienti «per tentativi» (cambiare un peso, rifare il forward, misurare) costa \textbf{due forward pass per parametro}; con 100\,000 parametri è proibitivo. La backpropagation li calcola \emph{tutti} con un solo passaggio all'indietro, di costo paragonabile a un forward pass. È ciò che rende addestrabili reti con milioni di parametri.
+\noindent \textbf{Perché non andare a tentativi?} Si potrebbe cambiare un peso, rifare il forward e vedere che succede: ma servono \textbf{due forward pass per ogni parametro}, e con 100\,000 parametri è improponibile. La backpropagation li calcola \emph{tutti} con un solo giro all'indietro, che costa circa quanto un forward. È ciò che rende addestrabili reti con milioni di parametri.
+
+\noindent Quattro cose da ricordare sulla backpropagation:
+\begin{itemize}
+    \item si usa \textbf{solo in training} (per usare la rete basta il forward);
+    \item deve \textbf{tenere in memoria le attivazioni} del forward (servono in BP4);
+    \item costa \textbf{circa quanto un forward}, ed è fatta di prodotti di matrici, adatti alle GPU;
+    \item è calcolo \textbf{esatto} del gradiente (regola della catena): non lo approssima e non lo altera.
+\end{itemize}
+
+\subsubsection{La funzione di loss giusta per l'uscita}
+
+\noindent La loss misura quanto le previsioni sono lontane dai valori veri. Si sceglie insieme all'ultima attivazione, in base al tipo di problema (un numero, sì/no, una tra più classi):
+\begin{center}
+\small
+\begin{tabular}{lll}
+    \toprule
+    \textbf{Problema} & \textbf{Attivazione finale} & \textbf{Loss} \\
+    \midrule
+    Regressione & nessuna & errore quadratico medio \\
+    Classificazione binaria & sigmoide & binary cross-entropy \\
+    Classificazione a più classi & softmax & categorical cross-entropy \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Come si scende: minibatch, learning rate, momento}
+
+\noindent La discesa del gradiente è come scendere da una montagna nella nebbia: si guarda la pendenza sotto i piedi e si fa un passo in giù. Funziona con qualunque loss derivabile; ma se il terreno ha più conche (loss \textbf{non convessa}) si può finire in una conca che non è la più bassa (\textbf{minimo locale}), e dipende da dove si è partiti.
+
+\noindent Tre parole da conoscere. Un \textbf{minibatch} è il gruppetto di esempi usato per calcolare un passo. Un'\textbf{epoca} è un giro completo su tutti gli esempi. Con 1000 esempi e minibatch di 100 si fanno 10 aggiornamenti per epoca.
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+    \toprule
+    \textbf{Minibatch} & \textbf{Aggiornamenti per epoca} & \textbf{Stima del gradiente} \\
+    \midrule
+    più piccolo & di più (backpropagation più frequente) & meno accurata \\
+    più grande & di meno & più accurata \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Il \textbf{learning rate} $\eta$ è la lunghezza del passo: è un iperparametro (lo scegliamo noi), non una misura di quanto il modello impara. Troppo grande e si salta oltre il fondo; troppo piccolo e si è lentissimi. Spesso si riduce verso la fine del training. Il \textbf{momento} dà inerzia: al passo di adesso si aggiunge un po' del passo precedente, come una pallina che rotola. In formula $\mathbf{v}\leftarrow\beta\mathbf{v}+\nabla E$, $\boldsymbol\theta\leftarrow\boldsymbol\theta-\eta\mathbf{v}$, dove $\mathbf{v}$ è la «velocità» e $\beta$ (tra 0 e 1) quanta se ne conserva.
+
+\noindent Aiutano a \textbf{uscire da un minimo locale}: un minibatch piccolo (il rumore scuote la traiettoria), un learning rate più alto, il momento. Il \textbf{gradient clipping} (tagliare il gradiente oltre una soglia) non serve a questo: contrasta l'esplosione del gradiente.
+
+\paragraph{Normalizzare le feature}
+Se una feature vale migliaia (stipendio) e un'altra decimali, la «montagna» diventa una valle stretta e lunga, e la discesa va a zigzag. Conviene portare tutte le feature sulla stessa scala, per esempio con la standardizzazione $x'=(x-\mu)/\sigma$ (tolgo la media $\mu$, divido per la deviazione standard $\sigma$; qui $\sigma$ non è la sigmoide). $\mu$ e $\sigma$ si calcolano sul solo training set. La \emph{batch normalization} fa la stessa cosa con le attivazioni dentro la rete.
+
+\paragraph{In Keras}
+L'\textbf{optimizer} (SGD, Adam) è l'algoritmo che usa i gradienti della loss per aggiornare i pesi. Sono cose distinte: salvare i pesi migliori (\emph{callback} \texttt{ModelCheckpoint}), penalizzare i pesi di un layer (\texttt{kernel\_regularizer}), fermarsi in tempo (\texttt{EarlyStopping}).
 
 \subsection{Il layer denso e i problemi del training}
 
 \subsubsection{Il layer denso}
 
-\noindent Il \textbf{layer denso} (\emph{fully connected}, o lineare) è il blocco base del DL: ogni neurone è collegato a tutti gli ingressi. Per un neurone con $N$ ingressi, $I\cdot W+B=O$, con $I$ vettore riga $1\times N$, $W$ vettore $N\times1$, $B$ scalare, $O$ scalare. Con $M$ neuroni in parallelo, che condividono l'ingresso ma hanno pesi e bias propri,
+\noindent Il \textbf{layer denso} (\emph{fully connected}, o lineare) è il mattone base: ogni neurone è collegato a tutti gli ingressi. Per un solo neurone con $N$ ingressi si scrive $I\cdot W+B=O$: $I$ sono gli $N$ ingressi in riga, $W$ gli $N$ pesi, $B$ il bias, $O$ l'uscita. È la solita somma pesata. Mettendo $M$ neuroni in parallelo (stessi ingressi, pesi e bias diversi) si ottengono $M$ uscite:
 \[
 I^{N}\cdot W^{N\times M}+B^{M}=O^{M},
 \]
-dove la colonna $j$ di $W$ contiene i pesi del neurone $j$ e $B$ ha un bias per neurone. L'attivazione si applica poi elemento per elemento.
+L'apice qui indica la \emph{dimensione}, non una potenza: $W^{N\times M}$ è una tabella con $N$ righe e $M$ colonne, e la colonna $j$ contiene i pesi del neurone $j$. Dopo si applica l'attivazione a ogni uscita.
 
 \begin{center}
 \small
@@ -2363,9 +2571,9 @@ dove la colonna $j$ di $W$ contiene i pesi del neurone $j$ e $B$ ha un bias per 
 \end{tabular}
 \end{center}
 
-\noindent Di solito si elabora un \textbf{batch} di $B$ esempi: ingresso $B\times N$, uscita $B\times M$, con il bias sommato a ogni riga (\emph{broadcasting}). Il costo del forward è circa $2\,B\,N\,M$ operazioni in virgola mobile (FLOPs).
+\noindent Di solito si elaborano $B$ esempi insieme (un \textbf{batch}): l'ingresso diventa una tabella $B\times N$ e l'uscita $B\times M$, con lo stesso bias aggiunto a ogni riga (\emph{broadcasting}). Il costo del forward è circa $2\,B\,N\,M$ operazioni con la virgola (FLOPs).
 
-\noindent Il layer denso è molto \emph{espressivo}: collega ogni ingresso a ogni uscita, quindi i parametri crescono in fretta. Con pochi dati rispetto ai parametri c'è rischio di overfitting. Esempio: MNIST con rete 784--128--64--10.
+\noindent Il layer denso è molto \emph{espressivo} (collega tutto con tutto), ma i parametri crescono in fretta, e con pochi dati si rischia l'overfitting. Esempio: una rete per MNIST con strati 784--128--64--10 (784 pixel in ingresso, 10 cifre in uscita). Per ogni strato: ingressi $\times$ neuroni (i pesi) $+$ neuroni (i bias).
 \begin{itemize}
     \item $784\to128$: $784\cdot128+128=100\,480$ parametri;
     \item $128\to64$: $128\cdot64+64=8\,256$;
@@ -2375,11 +2583,11 @@ Totale \textbf{109\,386} parametri, per lo più nel primo strato. In pratica: i 
 
 \subsubsection{Il gradiente che svanisce}
 
-\noindent Applicando BP2 ricorsivamente,
+\noindent BP2 dice come passare la colpa di uno strato a quello prima. Applicandola tante volte di fila, la colpa del primo strato diventa un prodotto lunghissimo, con due fattori per ogni strato attraversato (pesi e derivata dell'attivazione):
 \[
 \boldsymbol{\delta}^1=(W^2)^T\sigma'(\mathbf{z}^2)\,(W^3)^T\sigma'(\mathbf{z}^3)\cdots(W^L)^T\sigma'(\mathbf{z}^L)\,\nabla_{\mathbf{a}^L}E:
 \]
-un \textbf{prodotto lungo} dove compaiono le derivate delle attivazioni e le matrici dei pesi. La derivata della sigmoide vale al massimo $\tfrac14$ (in $z=0$) e diventa quasi 0 quando la sigmoide è satura ($|z|$ grande). Con sigmoidi in tutti gli strati, ogni fattore è $\le0.25$:
+Il problema sta nel moltiplicare tanti numeri piccoli. La derivata della sigmoide vale \emph{al massimo} $\tfrac14$ (in $z=0$) ed è quasi 0 quando $|z|$ è grande (sigmoide \emph{satura}). Anche nel caso migliore, con $L$ strati si ha:
 
 \begin{center}
 \small
@@ -2393,11 +2601,18 @@ un \textbf{prodotto lungo} dove compaiono le derivate delle attivazioni e le mat
 \end{center}
 
 \begin{attenzionebox}{Vanishing gradient}
-Con dieci strati sigmoidali il gradiente dei primi strati è circa un milionesimo di quello dell'uscita. L'aggiornamento $w\leftarrow w-\eta\,\partial E/\partial w$ è quasi nullo: i pesi dei primi strati \textbf{non si muovono} e la rete non impara, per quanti dati abbia. Simmetricamente, se i fattori $(W^{\ell+1})^T$ sono maggiori di 1 il prodotto \emph{esplode} (\emph{exploding gradient}): un'inizializzazione accurata dei pesi serve a tenerli vicini a 1.
+Con dieci strati sigmoidali la correzione dei primi strati è circa un milionesimo di quella dell'uscita: i loro pesi \textbf{non si muovono} e la rete non impara, per quanti dati abbia. È come il telefono senza fili: dopo troppi passaggi il messaggio non arriva. Il caso opposto: se i fattori $(W^{\ell+1})^T$ sono maggiori di 1 il prodotto \emph{esplode} (\emph{exploding gradient}); un'inizializzazione accurata dei pesi serve a tenerli vicini a 1.
 \end{attenzionebox}
 
 \paragraph{Perché la ReLU aiuta}
-La derivata della ReLU è 1 per tutti gli ingressi positivi: un neurone «acceso» lascia passare il gradiente \emph{senza ridurlo}, e il prodotto non contiene più una lunga catena di fattori $<1$. Due avvertenze: per ingressi negativi la derivata è 0, quindi un neurone può «spegnersi» e smettere di imparare (\emph{dying ReLU}; la \emph{Leaky ReLU} $\max(0.01z,\,z)$ limita il danno); in $z=0$ non è derivabile, e per convenzione si sceglie una derivata laterale. Il vanishing gradient ha frenato le reti profonde per circa quindici anni (1990--2005); si aggirava addestrando uno strato alla volta (\emph{pre-training}), reso inutile dalla ReLU. Anche le connessioni residue (\emph{skip connections}) attaccano lo stesso problema.
+La derivata della ReLU per ingressi positivi è esattamente 1: un neurone «acceso» lascia passare la colpa \emph{senza ridurla}. Due avvertenze:
+\begin{itemize}
+    \item per ingressi negativi la derivata è 0: un neurone può «spegnersi» e non imparare più (\emph{dying ReLU}); la \emph{Leaky ReLU} $\max(0.01z,\,z)$ lascia una piccola pendenza e limita il danno;
+    \item in $z=0$ non è derivabile: per convenzione si usa la derivata di uno dei due lati.
+\end{itemize}
+Un po' di storia: il vanishing gradient ha frenato le reti profonde per circa quindici anni (1990--2005). Si aggirava addestrando uno strato alla volta (\emph{pre-training}), reso inutile dalla ReLU. Anche le connessioni residue (\emph{skip connections}) combattono lo stesso problema.
+
+\noindent Attenzione a che cosa svanisce: è il \textbf{gradiente}, quindi gli aggiornamenti. I pesi e le attivazioni non tendono a zero, restano semplicemente fermi. La causa è la backpropagation attraverso molti strati, non la durata del training, il rumore o la scarsità dei dati.
 
 \Needspace{10\baselineskip}
 \noindent\textbf{In sintesi (2.3--2.5).}
@@ -2413,7 +2628,7 @@ La derivata della ReLU è 1 per tutti gli ingressi positivi: un neurone «acceso
 
 \subsubsection{Perché servono layer diversi}
 
-\noindent Finora le reti erano \emph{fully connected}: ogni neurone vede tutto lo strato precedente e l'ingresso è un vettore piatto. Ma i dati reali hanno \textbf{struttura}: i pixel vicini sono correlati, le parole hanno un ordine. L'\textbf{appiattimento} (\emph{flattening}) butta via proprio questa informazione: un'immagine $28\times28$ diventa 784 numeri e la rete non sa che il pixel 1 è vicino al pixel 2 e sta sopra il pixel 29. Peggio: se l'immagine trasla di un pixel \emph{tutti} gli ingressi cambiano e il pattern va reimparato.
+\noindent Finora le reti erano \emph{fully connected}: l'ingresso è una lista piatta di numeri e ogni neurone li guarda tutti. Ma i dati veri hanno una \textbf{struttura}: i pixel vicini si somigliano, le parole hanno un ordine. Se appiattiamo (\emph{flattening}) un'immagine $28\times28$ in 784 numeri, la rete non sa più che il pixel 1 è accanto al pixel 2 e sopra il pixel 29. Peggio: se il disegno si sposta di un pixel cambiano \emph{tutti} gli ingressi, e la rete deve imparare da capo la stessa forma.
 
 \begin{ideabox}{L'architettura è un'ipotesi sul mondo}
 Scegliere un'architettura significa fare assunzioni sulla struttura dei dati: è il \textbf{bias induttivo} già incontrato col \emph{No Free Lunch} (1.2). Un'ipotesi adatta rende l'apprendimento più efficiente in dati e migliora la generalizzazione.
@@ -2438,7 +2653,7 @@ Dal più grossolano al più fine: \textbf{classificazione} (immagine $\to$ categ
 
 \subsubsection{Il layer convoluzionale}
 
-\noindent Ogni neurone non è collegato a tutto lo strato precedente ma solo a un piccolo vicinato, tramite un \textbf{kernel} (filtro): un insieme di pesi \emph{appresi} che rappresenta un pattern locale. Lo stesso kernel \textbf{scorre} su tutto l'ingresso: si prende una porzione $M$ della stessa dimensione, si calcola il prodotto scalare $M\cdot K$ (più un eventuale bias), si sposta il kernel e si ripete.
+\noindent Invece di guardare tutta l'immagine, ogni neurone guarda solo una finestrella. I pesi di quella finestrella formano il \textbf{kernel} (filtro): un piccolo «stampino» che rappresenta un dettaglio da cercare, per esempio un bordo. Il kernel \textbf{scorre} su tutto l'ingresso e a ogni posizione fa tre cose: prende la porzione sotto di sé, moltiplica valore per valore con i suoi pesi, somma (più un eventuale bias). Poi si sposta e ripete.
 
 \begin{center}
 \begin{tikzpicture}[x=0.9cm,y=0.9cm, every node/.style={font=\small}]
@@ -2453,18 +2668,156 @@ Dal più grossolano al più fine: \textbf{classificazione} (immagine $\to$ categ
 \end{tikzpicture}
 \end{center}
 
-\noindent Con ingresso $(1,2,3,4,5)$ e kernel $(1,0,-1)$: $(1,2,3)\cdot(1,0,-1)=-2$, $(2,3,4)\cdot(1,0,-1)=-2$, $(3,4,5)\cdot(1,0,-1)=-2$. Uscita $(-2,-2,-2)$, lunga $5-3+1=3$. Il kernel misura la \emph{variazione} locale: è un rilevatore di bordi (su un ingresso costante darebbe 0).
-
-\noindent La \textbf{feature map} è il risultato di un kernel su tutta l'immagine: dice \emph{dove} il pattern compare. Le feature map di kernel diversi si impilano lungo i canali. Le dimensioni:
+\noindent Con ingresso $(1,2,3,4,5)$ e kernel $(1,0,-1)$, cioè «primo meno terzo»:
 \[
-\underbrace{H\times W\times C_{in}}_{\text{ingresso}}\xrightarrow{\;N\text{ kernel}\;}\underbrace{H'\times W'\times N}_{\text{uscita}},
-\qquad
-H'=\left\lfloor\frac{H-K+2P}{S}\right\rfloor+1,
+1-3=-2,\qquad 2-4=-2,\qquad 3-5=-2 .
 \]
-con $K$ lato del kernel, $P$ padding (bordo di zeri) e $S$ stride (passo). Esempio: $32\times32$, $K=3$, $P=1$, $S=1$ danno $H'=32$: il padding evita che la mappa si rimpicciolisca.
+L'uscita è $(-2,-2,-2)$, lunga $5-3+1=3$. Questo kernel misura quanto i valori \emph{cambiano}: su un ingresso tutto uguale darebbe 0. È un rilevatore di bordi.
 
-\paragraph{Perché conviene}
-Il vantaggio è il \textbf{riuso dei pesi}: un rilevatore di bordi serve ovunque, quindi non si impara uno diverso per pixel. Un kernel $3\times3$ con 3 canali e 64 filtri ha $3\cdot3\cdot3\cdot64+64=1\,792$ parametri. Uno strato denso da $32\times32\times3=3\,072$ valori a $32\times32\times64=65\,536$ uscite ne avrebbe circa $2\cdot10^8$, centomila volte di più. Meno parametri, meno overfitting e meno dati necessari.
+
+\begin{ideabox}{La convoluzione è una somma pesata locale}
+Per calcolare un nuovo pixel di uscita si appoggia il centro del kernel sopra il pixel sorgente, si moltiplica ogni valore dell'immagine per il peso corrispondente del kernel e si sommano tutti i risultati.
+\end{ideabox}
+
+\noindent Un aspetto fondamentale: lo stesso identico kernel viene riutilizzato su tutta l'immagine. In questo modo la rete cerca lo stesso pattern ovunque, producendo una \textbf{feature map} che indica in quali posizioni quel pattern è stato trovato (valori alti $=$ forte somiglianza).
+
+\begin{esempiobox}{Calcolo passo-passo su una matrice $4\times 5$}
+Applichiamo un filtro $3\times 3$ a un'immagine in ingresso $4\times 5$. Il primo passo posiziona il filtro nell'angolo in alto a sinistra (le 9 celle evidenziate):
+
+\begin{center}
+\begin{tikzpicture}[scale=0.72, every node/.style={font=\small}]
+    % Input 4x5
+    \fill[cyan!25] (0,1) rectangle (3,4);
+    \draw[step=1cm, black] (0,0) grid (5,4);
+    \foreach \x/\v in {0.5/6, 1.5/2, 2.5/3, 3.5/1, 4.5/0} \node at (\x,3.5) {\v};
+    \foreach \x/\v in {0.5/9, 1.5/5, 2.5/1, 3.5/1, 4.5/3} \node at (\x,2.5) {\v};
+    \foreach \x/\v in {0.5/2, 1.5/6, 2.5/5, 3.5/8, 4.5/7} \node at (\x,1.5) {\v};
+    \foreach \x/\v in {0.5/3, 1.5/4, 2.5/4, 3.5/8, 4.5/3} \node at (\x,0.5) {\v};
+    \node[above, font=\bfseries] at (2.5,4.1) {Input ($4\times 5$)};
+
+    % Kernel 3x3
+    \node at (6.0,2.0) {\Large $*$};
+    \draw[step=1cm, orange!80!black, thick, fill=orange!8] (7,0.5) grid (10,3.5);
+    \foreach \x/\v in {7.5/0, 8.5/1, 9.5/0} \node at (\x,3.0) {\v};
+    \foreach \x/\v in {7.5/1, 8.5/-4, 9.5/1} \node at (\x,2.0) {\v};
+    \foreach \x/\v in {7.5/0, 8.5/1, 9.5/0} \node at (\x,1.0) {\v};
+    \node[above, font=\bfseries, orange!80!black] at (8.5,3.6) {Kernel ($3\times 3$)};
+
+    % Output 2x3
+    \node at (11.0,2.0) {\Large $=$};
+    \fill[green!18] (12,2) rectangle (13,3);
+    \draw[step=1cm, black] (12,1) grid (15,3);
+    \node[font=\bfseries] at (12.5,2.5) {$-2$};
+    \node at (13.5,2.5) {$10$};
+    \node at (14.5,2.5) {$9$};
+    \node at (12.5,1.5) {$-8$};
+    \node at (13.5,1.5) {$-1$};
+    \node at (14.5,1.5) {$-11$};
+    \node[above, font=\bfseries] at (13.5,3.1) {Output ($2\times 3$)};
+\end{tikzpicture}
+\end{center}
+
+\noindent Calcoliamo il primo valore in alto a sinistra moltiplicando elemento per elemento e sommando:
+\[
+(6\cdot 0 + 2\cdot 1 + 3\cdot 0) + (9\cdot 1 + 5\cdot (-4) + 1\cdot 1) + (2\cdot 0 + 6\cdot 1 + 5\cdot 0)
+= 2 + (9 - 20 + 1) + 6 = \mathbf{-2}.
+\]
+Facendo scorrere il kernel di un passo a destra si ottiene $10$, poi ancora a destra $9$. Scendendo di una riga e ripetendo da sinistra a destra si completano i valori $-8$, $-1$ e $-11$.
+\end{esempiobox}
+
+\noindent Con $N$ kernel diversi si ottengono $N$ feature map, impilate come «canali» (un'immagine a colori in ingresso ne ha già 3: rosso, verde, blu). Le dimensioni passano da altezza $H$, larghezza $W$ e $C_{in}$ canali a:
+\[
+\underbrace{H\times W\times C_{in}}_{\text{ingresso}}\xrightarrow{\;N\text{ kernel}\;}\underbrace{H'\times W'\times N}_{\text{uscita}}.
+\]
+
+\subsubsection{Iperparametri di uno strato convoluzionale}
+
+\noindent Uno strato convoluzionale ha quattro manopole da scegliere (iperparametri). Decidono quanto è grande l'uscita e quanti pattern diversi si possono imparare:
+
+\begin{itemize}
+    \item \textbf{Kernel size ($K$)}: la dimensione spaziale del filtro (es.\ $3\times 3$ o $5\times 5$).
+    \item \textbf{Stride ($S$)}: di quanti pixel si sposta il filtro a ogni passo. Con $S=1$ le finestre si sovrappongono molto; con $S>1$ si saltano posizioni, riducendo la dimensione dell'uscita (\emph{downsampling}).
+    \item \textbf{Padding ($P$)}: l'aggiunta di una cornice (solitamente di zeri) attorno all'immagine. Permette di applicare il centro del kernel anche sui pixel ai bordi ed evita che l'immagine si rimpicciolisca troppo dopo molti strati.
+    \item \textbf{Depth / numero di filtri ($N$)}: quanti kernel \emph{diversi} vogliamo imparare in parallelo. Ogni filtro produce una propria feature map, tutte con la stessa altezza e larghezza.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.75, every node/.style={font=\small}]
+    % Padding box
+    \draw[dashed, thick, gray!80!black, fill=gray!6] (-1,-1) rectangle (6,5);
+    \node[above left, font=\small\bfseries, gray!70!black] at (0,5.05) {Padding ($P$)};
+    \draw[<->, thick, gray!70!black] (-1,2.5) -- (0,2.5);
+
+    % Input 4x5
+    \draw[step=1cm, black, fill=white] (0,0) grid (5,4);
+    \foreach \x/\v in {0.5/6, 1.5/2, 2.5/3, 3.5/1, 4.5/0} \node at (\x,3.5) {\v};
+    \foreach \x/\v in {0.5/9, 1.5/5, 2.5/1, 3.5/1, 4.5/3} \node at (\x,2.5) {\v};
+    \foreach \x/\v in {0.5/2, 1.5/6, 2.5/5, 3.5/8, 4.5/7} \node at (\x,1.5) {\v};
+    \foreach \x/\v in {0.5/3, 1.5/4, 2.5/4, 3.5/8, 4.5/3} \node at (\x,0.5) {\v};
+
+    % Kernel window overlapping padding
+    \draw[very thick, red!75!black] (2,2) rectangle (5,5);
+    \draw[->, very thick, red!75!black] (5.1,3.5) -- (7.2,3.5) node[right, font=\bfseries] {Stride ($S$)};
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Modalità di padding}
+Nella pratica si usano due convenzioni principali:
+\begin{itemize}
+    \item \textbf{\texttt{valid}}: nessun padding ($P=0$). Il filtro scorre solo dove entra interamente nell'immagine, quindi l'uscita è sempre più piccola dell'ingresso.
+    \item \textbf{\texttt{same}}: si aggiunge il padding minimo necessario affinché il filtro possa essere applicato un numero intero di volte e (con $S=1$) l'uscita mantenga esattamente le stesse dimensioni spaziali dell'ingresso.
+\end{itemize}
+
+\subsubsection{Calcolo delle dimensioni e dei parametri}
+
+\noindent Quanto è grande l'uscita? Conta quante posizioni diverse può occupare il kernel. Dato un ingresso di larghezza $W$, un kernel di lato $K$, un padding totale $P$ (somma degli zeri aggiunti sui due lati) e uno stride $S$:
+\[
+W' = \left\lfloor\frac{W + P - K}{S}\right\rfloor + 1.
+\]
+La formula si legge così: $W+P-K$ è lo spazio in cui il kernel può scorrere; diviso per $S$ dà quanti salti riesce a fare; il $+1$ conta la posizione di partenza. La parentesi $\lfloor\cdot\rfloor$ arrotonda per difetto: se l'ultimo salto uscirebbe dal bordo, non si fa. Esempio: $W=16$, $K=5$, $S=2$, $P=0$ dà $\lfloor 5.5\rfloor+1=6$. Il numero di canali in uscita è il numero di kernel, qualunque sia il numero di canali in ingresso.
+
+\noindent Attenzione: molti testi scrivono $2P$ al posto di $P$, perché contano gli zeri di \emph{un solo} lato. È la stessa cosa: con $H=32$, $K=3$, un pixel di cornice per lato e $S=1$ si ha $(32-3+2)/1+1=32$, cioè la mappa non si rimpicciolisce.
+(Se l'immagine è 2D con altezza $H$ e larghezza $W$, la stessa formula si applica separatamente a entrambi gli assi.)
+
+\begin{esempiobox}{Due esempi di calcolo delle dimensioni}
+\textbf{1. Caso 1D:} ingresso lungo $W=7$, kernel $K=3$ con pesi $[1,0,-1]$, nessun padding ($P=0$).
+\begin{itemize}
+    \item Con stride $S=1$: $W' = \frac{7 + 0 - 3}{1} + 1 = \mathbf{5}$ valori in uscita.
+    \item Con stride $S=2$: $W' = \frac{7 + 0 - 3}{2} + 1 = \mathbf{3}$ valori in uscita.
+\end{itemize}
+
+\smallskip\noindent\textbf{2. Caso 2D (immagine a colori):} ingresso $[32\times 32\times 3]$ (32 pixel per lato, 3 canali RGB). Applichiamo $N=12$ filtri di dimensione $6\times 6$, con stride $S=2$ e padding zero ($P=0$).
+\begin{itemize}
+    \item Altezza e larghezza: $\frac{32 + 0 - 6}{2} + 1 = \mathbf{14}$.
+    \item Profondità: pari al numero di filtri, cioè $\mathbf{12}$.
+    \item Dimensione finale del tensore di uscita: $[14\times 14\times 12]$. Aggiungere subito dopo un layer di attivazione ReLU \emph{non} cambia queste dimensioni.
+\end{itemize}
+\end{esempiobox}
+
+\begin{attenzionebox}{I filtri attraversano sempre tutti i canali in ingresso}
+Un errore frequente è pensare che un filtro $3\times 3$ su un'immagine RGB abbia solo $3\times 3 = 9$ pesi. In realtà (salvo architetture speciali come le \emph{separable convolutions}), un filtro lavora simultaneamente su \textbf{tutti i $C$ canali} dell'ingresso: la sua forma reale è un parallelepipedo $K \times K \times C$. In questo modo cattura allo stesso tempo relazioni spaziali (pixel vicini) e relazioni tra canali (combinazioni di colori).
+\end{attenzionebox}
+
+\noindent Possiamo quindi riassumere le specifiche e il numero di parametri apprendibili di uno strato convoluzionale (incluso un bias per ciascuno degli $N$ filtri):
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{lccc}
+    \toprule
+    \textbf{Strato} & \textbf{Ingresso} & \textbf{Uscita} & \textbf{Parametri totali} \\
+    \midrule
+    \texttt{Conv1D(N, K, P, S)} & $(W, C)$ & $(W', N)$ & $(C \cdot K) \cdot N + N$ \\
+    \texttt{Conv2D(N, K, P, S)} & $(H, W, C)$ & $(H', W', N)$ & $(C \cdot K \cdot K) \cdot N + N$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent I parametri dipendono \textbf{solo} dal lato del kernel e dal numero di canali in ingresso e in uscita: non da stride, padding o dimensioni spaziali. Un caso utile è la \textbf{convoluzione $1\times1$}: combina i canali di ogni singolo pixel, senza guardare i vicini, e serve a cambiare il numero di canali. Da $(32,32,64)$ a $(32,32,16)$ costa $64\cdot16+16=1040$ parametri.
+
+\subsubsection{Perché conviene rispetto a uno strato denso}
+
+Il vantaggio è il \textbf{riuso dei pesi}: un rilevatore di bordi serve in ogni punto, quindi se ne impara uno solo e lo si usa ovunque. Un kernel $3\times3$ su 3 canali ha $27$ pesi; con 64 filtri (più un bias ciascuno) sono $3\cdot3\cdot3\cdot64+64=1\,792$ parametri. Uno strato denso con gli stessi ingressi ($32\times32\times3=3\,072$) e uscite ($32\times32\times64=65\,536$) ne avrebbe circa $2\cdot10^8$, centomila volte di più. Meno parametri vuol dire meno overfitting e meno dati necessari.
 
 \begin{center}
 \small
@@ -2479,11 +2832,187 @@ Il vantaggio è il \textbf{riuso dei pesi}: un rilevatore di bordi serve ovunque
 \end{tabular}
 \end{center}
 
-\noindent La convoluzione è inoltre \textbf{equivariante alla traslazione}: se l'oggetto si sposta, la risposta si sposta allo stesso modo. Impilando strati si costruiscono feature sempre più astratte (bordi $\to$ texture $\to$ parti $\to$ oggetti), perché un neurone profondo ha un \textbf{campo recettivo} più grande, cioè vede una porzione maggiore dell'immagine. (Quella che in DL si chiama «convoluzione» è in realtà una correlazione incrociata, perché il kernel non è ribaltato; non cambia nulla, i pesi sono appresi.)
+\noindent Altre due proprietà. La convoluzione è \textbf{equivariante alla traslazione}: se l'oggetto si sposta, la risposta si sposta allo stesso modo (non serve reimpararlo). E impilando strati si costruiscono feature sempre più astratte (bordi $\to$ texture $\to$ parti $\to$ oggetti), perché un neurone profondo ha un \textbf{campo recettivo} più grande, cioè vede una porzione più ampia dell'immagine (i dettagli tra poco). (Curiosità: la «convoluzione» del DL è in realtà una correlazione incrociata, perché il kernel non viene ribaltato; non cambia nulla, i pesi sono comunque imparati.)
+
+\subsubsection{Cosa fanno davvero i filtri: immagini come superfici e rilevamento di pattern}
+
+\noindent Per capire perché i filtri funzionano così bene, guardiamo un'immagine per quello che è per un computer: una matrice di numeri (da $0$ a $255$ per il livello di grigio, oppure tre matrici RGB). Se rappresentiamo l'intensità luminosa come un'altezza su un piano, l'immagine diventa una \textbf{superficie 3D}: le zone scure sono valli basse, quelle chiare sono altopiani elevati.
+
+\begin{ideabox}{I bordi sono discontinuità della superficie}
+Un bordo, uno spigolo o un contorno corrispondono a punti in cui l'intensità luminosa cambia bruscamente (un gradino ripido nella superficie). I filtri di convoluzione servono proprio a misurare queste variazioni locali.
+\end{ideabox}
+
+\begin{esempiobox}{Derivate finite e filtro Laplaciano}
+Supponiamo di voler trovare dove si passa bruscamente da una zona scura a una chiara procedendo da sinistra verso destra. Usiamo un filtro di \textbf{derivata finita} orizzontale:
+\[
+K_{\text{orizz}} = \begin{bmatrix} -1 & 0 & 1 \end{bmatrix},
+\qquad\text{oppure verticale:}\qquad
+K_{\text{vert}} = \begin{bmatrix} -1 \\ 0 \\ 1 \end{bmatrix}.
+\]
+\begin{itemize}
+    \item Su una zona uniforme (es.\ pixel $[100, 100, 100]$), il prodotto scalare dà $-100 + 0 + 100 = \mathbf{0}$: nessuna variazione, nessun bordo.
+    \item Passando dal nero al bianco (es.\ $[10, 10, 200]$), otteniamo $-10 + 0 + 200 = \mathbf{+190}$: risposta forte positiva (pattern trovato).
+    \item Passando dal bianco al nero (es.\ $[200, 10, 10]$), otteniamo $-200 + 0 + 10 = \mathbf{-190}$: risposta forte negativa (pattern opposto).
+\end{itemize}
+
+\smallskip\noindent Se invece vogliamo rilevare discontinuità in \emph{tutte} le direzioni contemporaneamente (contorni completi), usiamo il \textbf{Laplaciano discreto}:
+\[
+K_{\text{Lap}} = \begin{bmatrix} 0 & -1 & 0 \\ -1 & 4 & -1 \\ 0 & -1 & 0 \end{bmatrix}.
+\]
+Questo filtro confronta il pixel centrale con i suoi quattro vicini ortogonali: se l'area è piatta dà $0$, mentre accende tutti i contorni dell'immagine indipendentemente dal loro orientamento.
+\end{esempiobox}
+
+\noindent I filtri qui sopra li abbiamo scritti a mano per capire che cosa fanno. In una CNN vera i numeri del kernel sono \textbf{pesi che la rete impara} con la backpropagation. Mettendo in fila più strati convoluzionali con la ReLU in mezzo, la rete costruisce pattern sempre più complessi: prima bordi, poi angoli e texture, poi parti di oggetti.
+
+\subsubsection{Il campo recettivo (\emph{receptive field})}
+
+\noindent Il \textbf{campo recettivo} di un neurone è il pezzo di immagine originale che quel neurone «vede», cioè che può cambiarne il valore. Tutto ciò che sta fuori per lui non esiste.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.68, every node/.style={font=\small}]
+    % Layer 0: Input 5x5
+    \fill[blue!12] (0,0) grid (5,5);
+    \draw[step=1cm, black] (0,0) grid (5,5);
+    \draw[very thick, blue!75!black] (0,0) rectangle (5,5);
+    \node[below, font=\bfseries, blue!75!black] at (2.5,-0.2) {Input ($5\times 5$)};
+
+    % Layer 1: Hidden 3x3
+    \fill[orange!15] (7,1) rectangle (10,4);
+    \draw[step=1cm, black] (7,1) grid (10,4);
+    \draw[very thick, orange!80!black] (7,1) rectangle (10,4);
+    \node[below, font=\bfseries, orange!80!black] at (8.5,0.8) {Strato 1 ($3\times 3$)};
+
+    % Layer 2: Output 1x1
+    \fill[green!20] (12,2) rectangle (13,3);
+    \draw[very thick, green!60!black] (12,2) rectangle (13,3);
+    \node[below, font=\bfseries, green!60!black] at (12.5,1.8) {Strato 2 ($1\times 1$)};
+
+    % Projections
+    \draw[dashed, thick, blue!70!black] (0,5) -- (7,4);
+    \draw[dashed, thick, blue!70!black] (0,0) -- (7,1);
+    \draw[dashed, thick, orange!80!black] (7,4) -- (12,3);
+    \draw[dashed, thick, orange!80!black] (7,1) -- (12,2);
+\end{tikzpicture}
+\end{center}
+
+\noindent Come mostra il diagramma, impilando due kernel $3\times 3$ consecutivi (con stride $1$ e senza padding), un singolo neurone dello Strato 2 vede una regione $3\times 3$ dello Strato 1, la quale a sua volta dipende da un'intera regione $\mathbf{5\times 5}$ dell'immagine originale. Quindi:
+\begin{itemize}
+    \item impilare più filtri piccoli ($3\times 3$) allarga progressivamente il campo recettivo usando molti meno parametri rispetto a un unico filtro grande ($5\times 5$ o $7\times 7$) e introducendo più non linearità;
+    \item per allargare ancora più rapidamente il campo recettivo si usano strati di \textbf{downsampling}, come il \emph{pooling} o convoluzioni con stride $S>1$.
+\end{itemize}
+
+\noindent La regola in parole: si parte da 1 pixel e ogni strato allarga la vista di «lato del kernel meno 1» pixel. Se uno strato precedente ha saltato pixel (stride maggiore di 1), l'allargamento va moltiplicato per quello stride. In formula, con $K_l$ e $S_l$ kernel e stride dello strato $l$ e $L$ il numero di strati:
+\[
+r_L = 1+\sum_{l=1}^{L}(K_l-1)\prod_{i<l}S_i .
+\]
+Il simbolo $\prod_{i<l}S_i$ è il prodotto degli stride degli strati \emph{prima} di $l$. Esempio con due strati $3\times3$: con stride 1 si ha $r=1+2+2=5$; se il primo ha stride 2, $r=1+2+2\cdot2=7$. Il campo recettivo dipende da profondità, kernel e stride, non dal numero di canali. All'inizio è molto più piccolo dell'immagine.
+
+\subsubsection{Pooling}
+
+\noindent Tra una convoluzione e l'altra si mette spesso il \textbf{pooling}, che rimpicciolisce la mappa riassumendola: di ogni finestrella (di solito $2\times 2$) tiene solo il massimo (\textbf{Max Pooling}) o la media (\textbf{Average Pooling}). Lavora su un canale alla volta e non ha pesi da imparare.
+
+\begin{esempiobox}{Max Pooling $2\times 2$ con stride $2$}
+\begin{center}
+\begin{tikzpicture}[scale=0.75, every node/.style={font=\small}]
+    % Color quadrants
+    \fill[red!15] (0,2) rectangle (2,4);
+    \fill[green!15] (2,2) rectangle (4,4);
+    \fill[yellow!25] (0,0) rectangle (2,2);
+    \fill[blue!15] (2,0) rectangle (4,2);
+    \draw[step=1cm, black] (0,0) grid (4,4);
+    \draw[very thick, black] (0,2) -- (4,2);
+    \draw[very thick, black] (2,0) -- (2,4);
+
+    \foreach \x/\v in {0.5/1, 1.5/1, 2.5/2, 3.5/4} \node at (\x,3.5) {\v};
+    \foreach \x/\v in {0.5/5, 1.5/6, 2.5/7, 3.5/8} \node at (\x,2.5) {\v};
+    \foreach \x/\v in {0.5/3, 1.5/2, 2.5/1, 3.5/0} \node at (\x,1.5) {\v};
+    \foreach \x/\v in {0.5/1, 1.5/2, 2.5/4, 3.5/3} \node at (\x,0.5) {\v};
+    \node[above, font=\bfseries] at (2,4.1) {Feature map ($4\times 4$)};
+
+    \draw[->, very thick] (4.5,2) -- (6.3,2) node[midway, above, font=\scriptsize] {max $2\times 2$};
+
+    % Output 2x2
+    \fill[red!15] (7,2) rectangle (8,3);
+    \fill[green!15] (8,2) rectangle (9,3);
+    \fill[yellow!25] (7,1) rectangle (8,2);
+    \fill[blue!15] (8,1) rectangle (9,2);
+    \draw[step=1cm, black] (7,1) grid (9,3);
+    \node[font=\bfseries] at (7.5,2.5) {$6$};
+    \node[font=\bfseries] at (8.5,2.5) {$8$};
+    \node[font=\bfseries] at (7.5,1.5) {$3$};
+    \node[font=\bfseries] at (8.5,1.5) {$4$};
+    \node[above, font=\bfseries] at (8,3.1) {Output ($2\times 2$)};
+\end{tikzpicture}
+\end{center}
+In ogni riquadro $2\times 2$ viene conservato solo il valore più alto ($\max(1,1,5,6)=6$, $\max(2,4,7,8)=8$, ecc.), dimezzando altezza e larghezza della mappa.
+\end{esempiobox}
+
+\noindent Il pooling offre un doppio vantaggio:
+\begin{enumerate}
+    \item \textbf{riduce la dimensione spaziale} dei tensori, abbattendo memoria, calcoli e rischio di overfitting negli strati successivi;
+    \item \textbf{fornisce invarianza alle piccole traslazioni}: se un pattern si sposta di un pixel dentro la finestra $2\times 2$, il valore massimo resta lo stesso.
+\end{enumerate}
+
+\noindent Il Max Pooling si attraversa anche in backpropagation: la derivata è \textbf{1 per l'ingresso che era il massimo e 0 per gli altri}, quindi il gradiente passa solo da lì.
+
+\noindent La struttura tipica di una rete di \textbf{classificazione di immagini} è: convoluzioni (con ReLU) alternate a downsampling, che riducono le dimensioni spaziali e aumentano i canali; poi \emph{flattening} (o pooling globale) e pochi layer densi finali.
+
+\subsubsection{Architetture storiche: AlexNet, VGG e ResNet}
+
+\noindent L'evoluzione delle CNN su ImageNet (immagini RGB $224\times 224\times 3$, 1000 classi) mostra chiaramente come la profondità e l'organizzazione degli strati abbiano trasformato il riconoscimento visivo:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{L{2.3cm}L{1.8cm}L{9.5cm}}
+    \toprule
+    \textbf{Modello} & \textbf{Anno} & \textbf{Caratteristiche architetturali chiave} \\
+    \midrule
+    \textbf{AlexNet} & 2012 & 5 strati convoluzionali (filtri grandi all'inizio: $11\times 11$ con stride $4$, poi $5\times 5$ e $3\times 3$) alternati a Max Pooling, seguiti da 3 strati densi ($4096 \to 4096 \to 1000$). \\
+    \textbf{VGG-16} & 2014 & Architettura uniforme e più profonda (16 strati con pesi): sostituisce i filtri grandi usando \emph{solo} piccoli kernel $3\times 3$ impilati (con stride $1$ e padding $1$) e Max Pooling $2\times 2$ che dimezza i lati mentre raddoppia i canali ($64 \to 128 \to 256 \to 512$). \\
+    \textbf{ResNet} & 2015 & Porta la profondità a decine o centinaia di strati (es.\ 34, 50, 152) risolvendo il degrado delle reti troppo profonde grazie alle \textbf{connessioni residue} (\emph{skip connections}). \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{ResNet e l'apprendimento residuo}
+\textbf{Il problema.} Ci si aspetterebbe che più strati significhi risultati migliori. Invece, oltre un certo punto, una rete tradizionale (\emph{plain}) va \emph{peggio} anche sui dati di training: il gradiente fatica a risalire tutti quegli strati.
+
+\textbf{La soluzione.} In un \textbf{blocco residuo} si aggiunge una scorciatoia (\emph{skip connection}) che somma l'ingresso $\mathbf{x}$ all'uscita degli strati:
+\[
+\mathbf{y} = \mathcal{F}(\mathbf{x}) + \mathbf{x}.
+\]
+Qui $\mathcal{F}(\mathbf{x})$ è ciò che calcolano gli strati del blocco. Se $\mathcal{H}(\mathbf{x})$ è il risultato che vorremmo, gli strati non devono costruirlo da zero: basta che imparino la \textbf{differenza} (il \emph{residuo}) $\mathcal{F}(\mathbf{x}) = \mathcal{H}(\mathbf{x}) - \mathbf{x}$. È come correggere una bozza invece di riscriverla.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}, scale=0.88]
+    \node (in) at (0,3.2) {$\mathbf{x}$};
+    \node[draw, rounded corners, fill=blue!12, minimum width=3.0cm, minimum height=0.6cm] (w1) at (0,2.0) {Conv $3\times 3$};
+    \node[draw, rounded corners, fill=blue!12, minimum width=3.0cm, minimum height=0.6cm] (w2) at (0,0.6) {Conv $3\times 3$};
+    \node[draw, circle, thick, fill=green!15, inner sep=1.5pt] (add) at (0,-0.7) {$+$};
+    \node (out) at (0,-1.8) {ReLU $\to \mathcal{F}(\mathbf{x})+\mathbf{x}$};
+
+    \draw[->, thick] (in) -- (w1);
+    \draw[->, thick] (w1) -- node[right, font=\scriptsize] {ReLU} (w2);
+    \draw[->, thick] (w2) -- node[left, font=\scriptsize] {$\mathcal{F}(\mathbf{x})$} (add);
+    \draw[->, thick] (add) -- (out);
+
+    % Skip connection
+    \draw[->, very thick, orange!80!black, rounded corners=8pt] (0,2.75) -- (2.6,2.75) -- (2.6,-0.7) -- (add);
+    \node[right, font=\scriptsize, orange!80!black, align=left] at (2.7,1.0) {$\mathbf{x}$ (identità)\\\emph{skip connection}};
+\end{tikzpicture}
+\end{center}
+
+\begin{ideabox}{Perché le skip connection funzionano così bene}
+\begin{enumerate}[1.]
+    \item \textbf{Raffinamento progressivo}: se uno strato non serve, basta che i suoi pesi vadano a zero ($\mathcal{F}(\mathbf{x})=0$) e il blocco si comporta come la funzione identità senza danneggiare il segnale.
+    \item \textbf{Autostrada per il gradiente}: durante la backpropagation, la derivata della somma $\mathcal{F}(\mathbf{x})+\mathbf{x}$ contiene un termine $+1$ che permette al gradiente di fluire direttamente all'indietro senza attenuarsi, contrastando efficacemente il \emph{vanishing gradient}.
+\end{enumerate}
+\end{ideabox}
 
 \subsubsection{Vision Transformer}
 
-\noindent Il ViT tratta l'immagine come una \textbf{sequenza di patch}: la divide in regioni fisse non sovrapposte (ad esempio $16\times16$ pixel), trasforma ogni patch in un vettore (\textbf{token}, come una «parola») ed elabora la sequenza con la \textbf{self-attention} (spiegata in 2.7), così le regioni si scambiano informazione. Poiché l'attenzione non conosce la posizione, la posizione di ogni patch si aggiunge al token.
+\noindent Il ViT tratta un'immagine come una frase. La taglia in quadratini fissi senza sovrapposizioni (\textbf{patch}, per esempio $16\times16$ pixel), trasforma ogni patch in un vettore di numeri (\textbf{token}, come se fosse una «parola») e lascia che le patch si «parlino» con la \textbf{self-attention} (spiegata in 2.8). Siccome l'attenzione non sa dove stava ciascun pezzo, a ogni token si aggiunge la sua posizione.
 
 \begin{center}
 \begin{tikzpicture}[>=Stealth, every node/.style={font=\scriptsize}, scale=0.95]
@@ -2509,19 +3038,85 @@ Il vantaggio è il \textbf{riuso dei pesi}: un rilevatore di bordi serve ovunque
 
 \noindent Differenza chiave: la CNN sfrutta \emph{esplicitamente} la località; il ViT impara le relazioni tra regioni con \textbf{meno assunzioni incorporate}. È più flessibile ma più affamato di dati: senza l'ipotesi «i vicini contano» deve impararla dagli esempi.
 
-\subsection{Sequenze: RNN, LSTM, attenzione e Transformer}
-
-\noindent Molti dati sono sequenze $X=(x_1,\dots,x_T)$ con $x_t\in\mathbb{R}^d$: testo, serie temporali, audio, video. Hanno tre caratteristiche: l'\textbf{ordine conta} («il cane morde l'uomo» non è «l'uomo morde il cane»), la \textbf{lunghezza varia}, un elemento può \textbf{dipendere} da altri anche molto lontani. Compiti tipici:
+\Needspace{10\baselineskip}
+\noindent\textbf{In sintesi (2.6).}
 \begin{itemize}
-    \item \textbf{sequence-to-result}: una sequenza $\to$ un'uscita (sentiment, riconoscimento di attività);
-    \item \textbf{sequence-to-sequence}: sequenza $\to$ sequenza, anche di lunghezza o modalità diversa (traduzione, riconoscimento vocale);
-    \item \textbf{next-step prediction}: predire l'elemento successivo (language modeling). È preziosa perché permette il \textbf{self-supervised learning}: l'etichetta è l'elemento successivo, nessuna annotazione manuale.
+    \item Immagini e sequenze hanno una struttura: servono layer con il giusto bias induttivo.
+    \item CNN: un piccolo kernel condiviso scorre sull'immagine; pochi parametri, equivarianza alla traslazione.
+    \item Uscita: $\lfloor(W+P-K)/S\rfloor+1$ per lato; i canali sono tanti quanti i kernel.
+    \item Il pooling rimpicciolisce; impilando strati cresce il campo recettivo. ResNet aggiunge le skip connection.
+    \item ViT: patch + attenzione; meno ipotesi incorporate, più dati necessari.
 \end{itemize}
-Due modi di scambiare informazione tra gli elementi: le \textbf{reti ricorrenti} (LSTM) li elaborano in ordine con una memoria interna; i \textbf{Transformer} li fanno interagire direttamente con la self-attention.
 
-\subsubsection{Reti ricorrenti e LSTM}
+\subsection{Sequenze: RNN e LSTM}
 
-\noindent Una \textbf{RNN} (\emph{Recurrent Neural Network}) ha connessioni di retroazione. Per controllare l'instabilità dei cicli si usano \textbf{passi temporali}: la connessione ricorrente diventa una connessione in avanti dal passo $t$ al passo $t+1$, e la rete si rappresenta \textbf{srotolata}. I pesi sono \emph{gli stessi} a ogni passo: un'unica cella riusata $T$ volte.
+\noindent Molti dati sono \textbf{sequenze}: elementi uno dopo l'altro, come le parole di una frase o la temperatura giorno per giorno. Si scrive $X=(x_1,\dots,x_T)$: $x_t$ è l'elemento in posizione $t$, $T$ è la lunghezza, e ogni $x_t$ è un vettore di $d$ numeri ($x_t\in\mathbb{R}^d$). Le sequenze hanno tre particolarità:
+\begin{itemize}
+    \item l'\textbf{ordine conta}: «il cane morde l'uomo» non è «l'uomo morde il cane»;
+    \item la \textbf{lunghezza varia}: una frase può avere 3 parole o 300;
+    \item un elemento può \textbf{dipendere} da un altro molto lontano: in «Le chiavi che ho lasciato sul tavolo ieri sera \emph{sono} sparite», il plurale di «sono» dipende da «chiavi».
+\end{itemize}
+I compiti tipici sono tre:
+\begin{itemize}
+    \item \textbf{sequence-to-result}: una sequenza $\to$ un'uscita (sentiment, riconoscimento di attività; in robotica: da ciò che ho visto finora, quale azione fare);
+    \item \textbf{sequence-to-sequence}: sequenza $\to$ sequenza, anche di lunghezza o modalità diversa (traduzione, riconoscimento vocale);
+    \item \textbf{next-step prediction}: indovinare l'elemento successivo, come il suggerimento della tastiera («il gatto sale sul» $\to$ «tetto»; \emph{language modeling}). È preziosa perché la risposta giusta è già nel testo: nessuno deve etichettare a mano (\textbf{self-supervised learning}).
+\end{itemize}
+Ci sono due modi per far parlare tra loro gli elementi di una sequenza:
+\begin{itemize}
+    \item le \textbf{reti ricorrenti} (LSTM) li leggono uno alla volta, in ordine, e tengono una memoria di ciò che hanno letto;
+    \item i \textbf{Transformer} li guardano tutti insieme e li confrontano direttamente (\emph{self-attention}).
+\end{itemize}
+Questo capitolo parla delle prime; l'attenzione è in 2.8 e il Transformer in 2.9.
+
+
+\begin{ideabox}{Idea chiave}
+Invece di riscrivere la memoria a ogni passo, la LSTM la \textbf{conserva} e la modifica solo un po' alla volta. Tre \textbf{gate}, piccole reti con sigmoide, decidono cosa \emph{cancellare}, cosa \emph{scrivere} e cosa \emph{mostrare}. I gate sono appresi come qualunque altro peso.
+\end{ideabox}
+
+\subsubsection{Il problema: servire una memoria}
+
+\noindent La soluzione più semplice è \textbf{senza memoria} (\emph{memoryless}): si dà a una normale rete densa una \textbf{finestra fissa} degli ultimi elementi, ad esempio $x_{t-3},\dots,x_t$, e si calcola l'uscita al tempo $t$. Funziona per dipendenze corte: è stato usato nel primo modello neurale del linguaggio (Bengio) e nel Q-learning per i giochi Atari, dove bastano gli ultimi fotogrammi.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}]
+    \foreach \k/\i/\l in {a/0/{x_{t-3}},b/1.8/{x_{t-2}},c/3.6/{x_{t-1}},d/5.4/{x_t}}
+        \node[draw, fill=blue!10, minimum width=1.3cm] (in\k) at (\i,0) {$\l$};
+    \node at (-1.3,0) {$\cdots$};
+    \node[draw, fill=yellow!35, minimum width=1cm] (nn) at (5.4,1.4) {rete};
+    \node[draw, fill=red!12, minimum width=1.3cm] (out) at (5.4,2.6) {$y_t$};
+    \foreach \k in {a,b,c,d} \draw[->, green!50!black] (in\k) -- (nn);
+    \draw[->] (nn) -- (out);
+    \draw[decorate, decoration={brace, mirror}] (-0.65,-0.5) -- (6.05,-0.5) node[midway, below, font=\scriptsize] {finestra fissa di 4 elementi: ciò che sta prima è invisibile};
+\end{tikzpicture}
+\end{center}
+
+\noindent Il limite è netto: \textbf{tutto ciò che sta fuori dalla finestra non esiste}. Bastano due problemi semplicissimi per vederlo.
+
+\begin{esempiobox}{Due problemi che richiedono memoria}
+\textbf{Somma binaria.} Sommiamo due numeri binari leggendo le cifre da destra a sinistra, una colonna alla volta:
+\begin{center}
+\small
+\begin{tabular}{rcccccccc}
+     & $\cdots$ & 1 & 1 & 0 & 1 & 1 & 1 & 1 \\
+    $+$ & $\cdots$ & 0 & 1 & 1 & 1 & 0 & 1 & 0 \\
+    \midrule
+     & $\cdots$ & 0 & 1 & 0 & 1 & 0 & 0 & 1 \\
+\end{tabular}
+\end{center}
+Ogni cifra del risultato dipende dalle due cifre della colonna \emph{e dal riporto}, che può arrivare da una colonna lontana quanto si vuole. Una finestra di 4 colonne sbaglia appena il riporto viene da più indietro. Con una memoria basta un bit: «ho un riporto sì/no».
+
+\medskip
+\textbf{T-maze.} Un agente parte all'inizio di un corridoio lungo e lì vede un segnale (ad esempio «il premio è in alto»). Percorre il corridoio, dove non vede niente di utile, e all'incrocio a T deve girare dalla parte giusta. Deve ricordare il segnale per \emph{tutta} la lunghezza del corridoio, ignorando ciò che vede nel frattempo.
+\end{esempiobox}
+
+\noindent Serve quindi un \textbf{layer ricorrente di base}: semplice, flessibile, efficace e modulare (da impilare come un layer denso). È quello che fa la RNN.
+
+\subsubsection{La RNN semplice e il suo limite}
+
+\noindent Una \textbf{RNN} (\emph{Recurrent Neural Network}) è una rete che \textbf{legge un elemento alla volta e si porta dietro un appunto}. A ogni passo $t$ la cella $A$ riceve l'elemento nuovo $x_t$ e l'appunto del passo prima, e produce un appunto aggiornato $h_t$.
+
+\noindent Nel disegno la stessa cella è ripetuta una volta per passo: si dice rete \textbf{srotolata}. Non sono $T$ reti diverse: è \emph{una sola} cella, con gli stessi pesi, usata $T$ volte. Per questo funziona con sequenze di qualunque lunghezza.
 
 \begin{center}
 \begin{tikzpicture}[>=Stealth, every node/.style={font=\small}, scale=0.9]
@@ -2540,7 +3135,25 @@ Due modi di scambiare informazione tra gli elementi: le \textbf{reti ricorrenti}
 \end{tikzpicture}
 \end{center}
 
-\noindent La \textbf{LSTM} (\emph{Long Short-Term Memory}) modifica uno stato interno, la \textbf{memoria}, con modifiche controllate. Ha un flusso diretto, la \textbf{c-line}, che collega lo stato di cella $c_{t-1}$ a $c_t$ ed è regolato da \textbf{gate}. Un gate lascia passare l'informazione \emph{solo se serve}: la si moltiplica per l'uscita di un piccolo strato con sigmoide, un numero in $(0,1)$. Per 0 la porta è chiusa, per 1 aperta, per 0.3 passa un po': una maschera booleana \emph{morbida}.
+\noindent Nella \textbf{RNN semplice} il vettore di memoria e l'input vengono combinati da un solo strato con $\tanh$:
+\[
+h_t=\tanh\big(W\cdot[h_{t-1},x_t]+b\big).
+\]
+In parole: prendo l'appunto di prima $h_{t-1}$ e l'elemento nuovo $x_t$, li metto uno di seguito all'altro (\textbf{concatenazione}, $[h_{t-1},x_t]$), li passo in un neurone con $\tanh$ (che tiene i numeri tra $-1$ e $1$) e ottengo il nuovo appunto $h_t$. Lo stesso $h_t$ è \emph{sia} l'uscita \emph{sia} la memoria per il passo dopo: \textbf{a ogni passo la memoria viene riscritta per intero}.
+
+\begin{esempiobox}{La memoria che sbiadisce}
+Torniamo al T-maze con una RNN a una sola unità. All'inizio vede il segnale e memorizza $h_0=1$. Nel corridoio l'input è $0$; supponiamo che il peso ricorrente sia $w=0.5$, così $h_t=\tanh(0.5\,h_{t-1})\le 0.5\,h_{t-1}$. Dopo 20 passi di corridoio
+\[
+h_{20}\le 0.5^{20}\approx 10^{-6}:
+\]
+il segnale è sparito. Con $w$ grande il problema si rovescia: lo stato satura e qualunque rumore lo sposta. È lo stesso fenomeno del \textbf{vanishing gradient} di 2.5: srotolata nel tempo, la RNN è una rete profonda quanto la sequenza, e il gradiente che deve risalire fino al passo 0 attraversa un prodotto di 20 fattori minori di 1.
+\end{esempiobox}
+
+\noindent Domanda naturale: perché la memoria deve coincidere con l'uscita ($C_{t+1}=h_t$)? Meglio \textbf{preservare} una cella di memoria a parte e lasciare che la rete \textbf{impari come e quando} aggiornarla.
+
+\subsubsection{La struttura della cella LSTM}
+
+\noindent La \textbf{LSTM} (\emph{Long Short-Term Memory}) è una RNN con una memoria migliore. Ha una «corsia» dedicata alla memoria, la \textbf{c-line}, che va dallo stato $c_{t-1}$ allo stato $c_t$ passando quasi indisturbata. Sulla corsia ci sono dei \textbf{gate}, cioè rubinetti: un numero tra 0 e 1 (uscita di una sigmoide) moltiplica l'informazione. Con 0 il rubinetto è chiuso, con 1 è aperto, con 0.3 passa il 30\%.
 
 \begin{center}
 \begin{tikzpicture}[>=Stealth, every node/.style={font=\small}, scale=0.9]
@@ -2557,23 +3170,517 @@ Due modi di scambiare informazione tra gli elementi: le \textbf{reti ricorrenti}
 \end{tikzpicture}
 \end{center}
 
-\noindent I gate sono tre: \textbf{forget} (quanto dimenticare del passato), \textbf{input} (quanto scrivere di nuovo), \textbf{output} (quanto mostrare all'esterno). La c-line è un percorso quasi diretto tra un passo e l'altro, quindi il gradiente attraversa poche moltiplicazioni e il vanishing gradient si attenua: per questo le LSTM funzionano meglio delle RNN semplici.
+\noindent I gate sono tre:
+\begin{itemize}
+    \item \textbf{forget}: quanto dimenticare del passato;
+    \item \textbf{input}: quanto scrivere di nuovo;
+    \item \textbf{output}: quanto mostrare all'esterno.
+\end{itemize}
 
-\noindent La ricorrenza ha però tre limiti: il \textbf{calcolo è sequenziale} (il passo $t$ aspetta il passo $t-1$, niente parallelismo), le \textbf{dipendenze lunghe} devono attraversare molti stati, e lo stato è un \textbf{collo di bottiglia}, un vettore di dimensione fissa che deve riassumere tutta la storia.
+\noindent Pensa alla LSTM come a una persona con un \textbf{quaderno}: a ogni passo può cancellare qualche riga, aggiungerne di nuove e decidere che cosa leggere ad alta voce. Per questo separa due cose:
+\begin{itemize}
+    \item lo \textbf{stato di cella} $C_t$, la memoria a lungo termine. Scorre in alto lungo la \textbf{C-line}, quasi senza essere toccato;
+    \item l'\textbf{uscita} $h_t$, la memoria a breve termine, che va al passo successivo e verso l'esterno.
+\end{itemize}
 
-\subsubsection{Attenzione e Transformer}
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}, scale=0.95]
+    \draw[rounded corners, fill=green!10, draw=green!50!black] (0,-0.6) rectangle (8,3.2);
+    % C-line
+    \draw[->, very thick, blue!70!black] (-0.8,2.6) -- (8.8,2.6);
+    \node[left] at (-0.8,2.6) {$C_{t-1}$};
+    \node[right] at (8.8,2.6) {$C_t$};
+    % h line
+    \draw[->, thick] (-0.8,0) -- (1,0);
+    \node[left] at (-0.8,0) {$h_{t-1}$};
+    \node[circle, draw, fill=blue!12, inner sep=1.5pt] (x) at (1,-1.3) {$x_t$};
+    \draw[thick] (x) -- (1,0);
+    \draw[thick] (1,0) -- (5.6,0);
+    % gate layers
+    \node[draw, fill=yellow!35, minimum width=0.7cm] (sf) at (1.6,0.9) {$\sigma$};
+    \node[draw, fill=yellow!35, minimum width=0.7cm] (si) at (3.0,0.9) {$\sigma$};
+    \node[draw, fill=yellow!35, minimum width=0.7cm] (tc) at (4.2,0.9) {$\tanh$};
+    \node[draw, fill=yellow!35, minimum width=0.7cm] (so) at (5.6,0.9) {$\sigma$};
+    \foreach \n/\xx in {sf/1.6,si/3.0,tc/4.2,so/5.6} \draw[->] (\xx,0) -- (\n);
+    % pointwise ops
+    \node[circle, draw, fill=red!15, inner sep=0.5pt] (m1) at (1.6,2.6) {$\times$};
+    \node[circle, draw, fill=red!15, inner sep=0.5pt] (a1) at (3.6,2.6) {$+$};
+    \node[circle, draw, fill=red!15, inner sep=0.5pt] (m2) at (3.6,1.75) {$\times$};
+    \node[circle, draw, fill=red!15, inner sep=0.5pt] (m3) at (6.8,0.9) {$\times$};
+    \node[draw, rounded corners, fill=red!15, font=\scriptsize] (th) at (6.8,1.9) {$\tanh$};
+    \draw[->] (sf) -- node[left, font=\scriptsize] {$f_t$} (m1);
+    \draw[->] (si) |- node[near start, left, font=\scriptsize] {$i_t$} (m2);
+    \draw[->] (tc) |- node[near start, right, font=\scriptsize] {$\tilde C_t$} (m2);
+    \draw[->] (m2) -- (a1);
+    \draw[->] (6.8,2.6) -- (th);
+    \draw[->] (th) -- (m3);
+    \draw[->] (so) -- node[above, font=\scriptsize] {$o_t$} (m3);
+    \draw[->, thick] (m3) -- (7.6,0.9) -- (7.6,0) -- (8.8,0);
+    \node[right] at (8.8,0) {$h_t$};
+    \draw[->, thick] (7.6,0.9) -- (7.6,3.8) node[above] {$h_t$};
+    % labels
+    \node[font=\scriptsize, gray] at (1.6,-0.35) {forget};
+    \node[font=\scriptsize, gray] at (3.6,-0.35) {input};
+    \node[font=\scriptsize, gray] at (5.6,-0.35) {output};
+\end{tikzpicture}
+\end{center}
 
-\noindent L'idea dell'attenzione: invece di far viaggiare l'informazione solo tra stati successivi, ogni elemento \textbf{accede direttamente} agli altri. Ogni elemento ha tre rappresentazioni: \textbf{Query} $Q$ (cosa cerco?), \textbf{Key} $K$ (a quale informazione sono rilevante?), \textbf{Value} $V$ (quale informazione fornisco?). Analogia: in biblioteca ho una domanda ($Q$); ogni libro ha un titolo ($K$) e un contenuto ($V$); confronto la domanda con i titoli, do più peso ai libri pertinenti e mi costruisco la risposta soppesando i contenuti.
+\noindent La figura sembra complicata, ma si legge a pezzi (li vediamo uno alla volta qui sotto). Legenda: rettangoli gialli = \textbf{piccoli strati di rete} con pesi propri; cerchi rossi = \textbf{operazioni elemento per elemento} (moltiplicare o sommare), senza pesi. Tutti gli strati gialli ricevono lo stesso ingresso, cioè $[h_{t-1},x_t]$.
 
-\noindent L'elemento $i$ confronta la sua query con tutte le key, normalizza i punteggi con una softmax e combina i value:
+\paragraph{Che cos'è un gate}
+Un \textbf{gate} lascia passare l'informazione \emph{solo nella misura in cui serve}. È un layer denso con sigmoide, che dà valori in $(0,1)$, seguito da un prodotto elemento per elemento con il vettore da filtrare: si comporta come una \textbf{maschera booleana morbida}.
+
+\begin{esempiobox}{Un gate in azione}
+Vettore da filtrare $\mathbf{v}=(4,\,-2,\,3)$, uscita del gate $\mathbf{g}=(0.99,\,0.01,\,0.5)$:
 \[
-\alpha_{ij}=\frac{\exp(\mathbf{q}_i\cdot\mathbf{k}_j)}{\sum_{j'}\exp(\mathbf{q}_i\cdot\mathbf{k}_{j'})},
-\qquad
-\mathbf{o}_i=\sum_j\alpha_{ij}\,\mathbf{v}_j .
+\mathbf{g}*\mathbf{v}=(0.99\cdot4,\;0.01\cdot(-2),\;0.5\cdot3)=(3.96,\,-0.02,\,1.5).
 \]
-I pesi $\alpha_{ij}$ sommano a 1: dicono «quanta attenzione» $i$ presta a $j$. In pratica il prodotto scalare si divide per $\sqrt{d_k}$, perché con vettori lunghi i punteggi diventerebbero grandi e la softmax troppo «appuntita».
+Il primo componente passa quasi intatto (gate aperto), il secondo è quasi cancellato (gate chiuso), il terzo passa a metà. Qui $*$ è il prodotto \emph{elemento per elemento}, non il prodotto scalare. E poiché $\mathbf{g}$ dipende da $[h_{t-1},x_t]$, la maschera cambia a ogni passo in base al contesto.
+\end{esempiobox}
 
-\noindent Un \textbf{blocco Transformer} alterna una \textbf{self-attention} (i token si scambiano informazione) e un \textbf{feed-forward} denso (rielabora ogni token indipendentemente, con la stessa funzione). Attorno a ogni sotto-layer c'è una \textbf{connessione residua} $y=x+f(x)$, che fa arrivare il gradiente anche «dritto» (la stessa idea delle \emph{skip connections}), seguita da una \textbf{layer normalization} che riscala le attivazioni e stabilizza l'addestramento. I blocchi si \textbf{impilano}, e ognuno raffina le rappresentazioni del precedente.
+\subsubsection{I quattro passi di una cella}
+
+\noindent Le formule hanno tutte la stessa forma del neurone di 2.2, $\text{attivazione}(W\cdot\text{ingresso}+b)$: ogni gate è uno strato di regressioni logistiche.
+
+\paragraph{1. Forget gate: cosa dimenticare}
+\[ f_t=\sigma\big(W_f\cdot[h_{t-1},x_t]+b_f\big) \]
+Decide quale parte della memoria $C_{t-1}$ \emph{conservare}: $f_t\approx1$ tiene, $f_t\approx0$ cancella. Esempio: in un modello del linguaggio, quando inizia una frase con un nuovo soggetto, si può dimenticare il genere del soggetto precedente.
+
+\paragraph{2. Input gate e candidati: cosa scrivere}
+\[ i_t=\sigma\big(W_i\cdot[h_{t-1},x_t]+b_i\big),\qquad \tilde C_t=\tanh\big(W_C\cdot[h_{t-1},x_t]+b_C\big) \]
+Lo strato $\tanh$ propone dei \textbf{nuovi valori candidati} $\tilde C_t$, in $[-1,1]$; l'input gate $i_t$ decide \emph{quanto} di ciascuno scrivere davvero. Esempio: si scrive il genere del nuovo soggetto.
+
+\paragraph{3. Aggiornamento della cella}
+\[ C_t=f_t*C_{t-1}+i_t*\tilde C_t \]
+Si legge: \emph{vecchia memoria filtrata più novità filtrata}. Si moltiplica il vecchio stato per la maschera $f_t$, poi si somma $i_t*\tilde C_t$.
+
+\paragraph{4. Output gate: cosa mostrare}
+\[ o_t=\sigma\big(W_o\cdot[h_{t-1},x_t]+b_o\big),\qquad h_t=o_t*\tanh(C_t) \]
+L'uscita $h_t$ è una \textbf{versione filtrata della memoria}: il $\tanh$ riporta i valori in $[-1,1]$, $o_t$ sceglie quali parti servono adesso. La memoria può contenere molte cose; all'esterno si mostra solo ciò che è utile in quel momento.
+
+\begin{esempiobox}{Il T-maze con una LSTM a una unità}
+La cella ha già memorizzato il segnale: $C_{t-1}=1$.
+
+\smallskip
+\noindent\textbf{Un passo nel corridoio} (input irrilevante). La rete ha imparato a tenere la memoria e a ignorare l'input: le pre-attivazioni dei gate sono $3$ per il forget, $-3$ per l'input e $-2$ per l'output, quindi
+\[
+f_t=\sigma(3)\approx0.95,\quad i_t=\sigma(-3)\approx0.05,\quad \tilde C_t=-0.4,\quad o_t=\sigma(-2)\approx0.12 .
+\]
+\[
+C_t=0.95\cdot1+0.05\cdot(-0.4)=0.93,\qquad h_t=0.12\cdot\tanh(0.93)\approx0.12\cdot0.73\approx0.09 .
+\]
+La memoria resta quasi intatta, e l'uscita è quasi spenta: nel corridoio non c'è niente da dire.
+
+\smallskip
+\noindent\textbf{All'incrocio} il contesto cambia e l'output gate si apre, $o_t\approx0.9$:
+\[
+h_t=0.9\cdot\tanh(0.93)\approx0.66 ,
+\]
+un segnale forte che il layer successivo traduce in «gira in alto».
+
+\smallskip
+\noindent Confronto: con $f_t=0.95$ per 20 passi resta $0.95^{20}\approx0.36$ del segnale, contro il $10^{-6}$ della RNN semplice. E se la rete impara $f_t\approx0.999$, ne resta il $98\%$.
+\end{esempiobox}
+
+\begin{attenzionebox}{Perché la C-line evita il vanishing gradient}
+Sulla C-line la memoria non passa attraverso pesi o funzioni di attivazione: viene solo moltiplicata per $f_t$ e sommata a qualcosa di nuovo. Quindi $\partial C_t/\partial C_{t-1}\approx f_t$: andando indietro di $k$ passi il gradiente si moltiplica per $f_t\cdots f_{t-k+1}$. Se la rete \emph{sceglie} di ricordare ($f\approx1$), moltiplica ogni volta per quasi 1 e il gradiente arriva fino in fondo. È la stessa idea della connessione residua di ResNet ($y=x+\mathcal{F}(x)$, 2.9), applicata nel tempo invece che in profondità.
+\end{attenzionebox}
+
+\paragraph{Varianti e bibliografia}
+Esistono molte varianti. Bibliografia essenziale: Hochreiter e Schmidhuber (1997), l'articolo originale; Gers, Schmidhuber e Cummins (2000), che introducono il forget gate; Gers e Schmidhuber (2001), LSTM su linguaggi formali; Chung, Gulcehre, Cho e Bengio (2014), confronto empirico con le GRU (una variante più semplice, con due gate).
+
+\subsubsection{Il layer LSTM in Keras}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{L{3.2cm}L{4cm}}
+    \toprule
+    dimensione input & $(\text{Steps},C)$ \\
+    specifica & \texttt{LSTM(units=M)} \\
+    dimensione output & $(\text{Steps},M)$ \\
+    parametri & $4M(C+M+1)$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Qui \emph{Steps} è la lunghezza della sequenza, $C$ il numero di feature per passo, $M$ il numero di unità (la dimensione di $h_t$ e di $C_t$).
+
+\paragraph{Da dove viene $4M(C+M+1)$}
+La cella ha \textbf{4 layer densi} ($f$, $i$, $\tilde C$, $o$). Ognuno ha $M$ neuroni, e ogni neurone riceve $[h_{t-1},x_t]$, cioè $M+C$ valori, più un bias. Quindi $M(C+M+1)$ parametri per layer, per 4 layer. I parametri non dipendono da \emph{Steps}: la stessa cella è riusata a ogni passo.
+
+\begin{esempiobox}{Conteggio dei parametri}
+Frasi rappresentate con vettori di $C=10$ feature per parola, \texttt{LSTM(units=32)}:
+\[
+4\cdot32\cdot(10+32+1)=4\cdot32\cdot43=5504 \text{ parametri},
+\]
+sia per frasi di 5 parole sia per frasi di 500.
+\end{esempiobox}
+
+\paragraph{Opzioni di uscita}
+\begin{itemize}
+    \item \texttt{return\_sequences=False}: l'uscita ha dimensione $M$, solo $h_T$ dell'ultimo passo. Serve per un risultato unico (es.\ sentiment di una frase).
+    \item \texttt{return\_sequences=True}: l'uscita è $(\text{Steps},M)$, un $h_t$ per passo. Serve per impilare un altro layer LSTM o per etichettare ogni elemento.
+    \item \texttt{return\_state=True}: il layer restituisce anche la coppia di vettori di dimensione $M$, cioè l'ultimo stato interno $C_T$ e l'ultima uscita $h_T$. Serve per passare la memoria a un'altra LSTM, come nel prossimo esempio.
+\end{itemize}
+
+\subsubsection{Applicazioni}
+
+\paragraph{Sequence-to-sequence: la traduzione}
+L'esempio classico (\emph{A ten-minute introduction to sequence-to-sequence learning in Keras}) usa due LSTM: un \emph{encoder}, che legge e riassume, e un \emph{decoder}, che scrive (i due ruoli tornano in 2.10):
+\begin{enumerate}
+    \item un \textbf{encoder} legge la frase sorgente «He loved to eat.», una parola alla volta dopo un embedding (parola $\to$ vettore). Le sue uscite si buttano: conta solo lo stato finale $S=(h_T,C_T)$, ottenuto con \texttt{return\_state=True}, che riassume la frase;
+    \item un \textbf{decoder} parte con stato $S$ e genera la traduzione una parola alla volta. A ogni passo riceve la parola precedente (all'inizio un token speciale \texttt{NULL}) e una softmax sceglie la successiva: \texttt{NULL} $\to$ «Er», «Er» $\to$ «liebte», \dots, fino a «.».
+\end{enumerate}
+Il limite si vede subito: tutta la frase deve passare per $S$, un vettore di dimensione fissa. È il collo di bottiglia che l'attenzione (2.8) elimina.
+
+\paragraph{Schemi di ricorrenza}
+Dal blog di Karpathy \emph{The Unreasonable Effectiveness of Recurrent Neural Networks}, i modi di collegare ingressi e uscite:
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{L{3.8cm}L{3.6cm}L{4.4cm}}
+    \toprule
+    \textbf{Schema} & \textbf{Ingresso $\to$ uscita} & \textbf{Esempio} \\
+    \midrule
+    one to one & uno $\to$ uno & nessuna ricorrenza: rete classica \\
+    one to many & uno $\to$ sequenza & didascalia di un'immagine \\
+    many to one & sequenza $\to$ uno & sentiment di una recensione \\
+    many to many (asincrono) & legge tutto, poi scrive & traduzione \\
+    many to many (sincrono) & un'uscita per ingresso & etichettare ogni frame di un video \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{I limiti della ricorrenza}
+
+\noindent Anche la LSTM ha però tre limiti:
+\begin{enumerate}[1.]
+    \item è \textbf{lenta}: il passo $t$ deve aspettare il passo $t-1$, quindi non si può calcolare in parallelo;
+    \item le \textbf{dipendenze lunghe} restano difficili, perché l'informazione attraversa tutti i passi intermedi;
+    \item c'è un \textbf{collo di bottiglia}: tutta la storia deve stare in un vettore di dimensione fissa.
+\end{enumerate}
+
+\Needspace{10\baselineskip}
+\noindent\textbf{In sintesi (2.7).}
+\begin{itemize}
+    \item Una finestra fissa non vede le dipendenze lunghe; la RNN semplice ha memoria, ma la riscrive a ogni passo e il segnale svanisce.
+    \item La LSTM separa memoria ($C_t$, sulla C-line) e uscita ($h_t$).
+    \item Tre gate (sigmoide $\times$ vettore): forget cancella, input scrive i candidati $\tilde C_t$, output sceglie cosa mostrare.
+    \item $C_t=f_t*C_{t-1}+i_t*\tilde C_t$: aggiornamento additivo, il gradiente scorre come in una skip connection.
+    \item Un layer LSTM ha $4M(C+M+1)$ parametri, indipendenti dalla lunghezza della sequenza.
+    \item Encoder + decoder LSTM risolvono il seq2seq, ma lo stato finale è un collo di bottiglia.
+\end{itemize}
+
+\subsection{L'attenzione}
+
+\noindent Il capitolo precedente si è chiuso con un limite: nel seq2seq con LSTM tutta la frase sorgente deve passare per lo stato finale $S$, un vettore di dimensione fissa. Domanda: \emph{e se il decoder, invece di ricevere un riassunto, potesse \textbf{guardare} direttamente le parti dell'ingresso che gli servono, ogni volta diverse?} È l'idea dell'attenzione: invece di passarsi un appunto di mano in mano, ogni parola \textbf{guarda direttamente le altre} e decide quali le interessano.
+
+\begin{ideabox}{Idea chiave}
+L'\textbf{attenzione} è la capacità di concentrarsi su parti diverse dell'ingresso, secondo ciò che serve in quel momento. In una rete la si realizza guardando \textbf{dappertutto, ma con intensità diverse}: si calcolano dei pesi in $(0,1)$ e si fa una media pesata. Tutto è derivabile, quindi \emph{dove guardare} si impara con la backpropagation.
+\end{ideabox}
+
+\subsubsection{Il problema: un'attenzione derivabile}
+
+\noindent L'attenzione è una componente essenziale di qualunque comportamento intelligente: leggendo una frase ci soffermiamo sulle parole chiave, guardando una scena mettiamo a fuoco un oggetto e sfochiamo il resto.
+
+\noindent Per una rete neurale c'è un vincolo: il meccanismo deve essere \textbf{derivabile}, altrimenti non si addestra con il gradiente (2.4). Una scelta netta, «guardo solo l'elemento 3», non lo è: se cambio di poco i pesi, o la scelta resta identica o salta di colpo a un altro elemento. Il gradiente non ha niente da seguire. La soluzione è \textbf{guardare tutto, ma con intensità diverse}: come una foto con il soggetto a fuoco e lo sfondo sfocato, non cancellato.
+
+\subsubsection{Attenzione come gating}
+
+\noindent Il primo modo di farlo lo conosciamo già: i \textbf{gate}. Una piccola rete guarda il contesto e produce un numero tra 0 e 1 per ogni ingresso; ogni ingresso viene moltiplicato per il suo numero; poi si combina il tutto.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}]
+    \foreach \k/\y/\l in {a/1.8/{I_1},b/0.9/{I_2},c/0/{I_3},d/-1.2/{I_N}} {
+        \node[draw, fill=blue!12, minimum width=0.9cm] (i\k) at (0,\y) {$\l$};
+        \node[circle, draw, fill=red!15, inner sep=0.5pt] (m\k) at (2.6,\y) {$\times$};
+        \draw[->] (i\k) -- (m\k);
+    }
+    \node at (0,-0.55) {$\vdots$};
+    \node[draw, rounded corners, fill=orange!25] (w) at (2.6,2.9) {pesi (gate)};
+    \node (ctx) at (0,2.9) {contesto};
+    \draw[->] (ctx) -- (w);
+    \foreach \k in {a,b,c,d} \draw[->, orange!80!black] (w.south east) to[bend left=15] (m\k.north east);
+    \node[draw, rounded corners, fill=green!20] (comb) at (5,0.3) {combina};
+    \foreach \k in {a,b,c,d} \draw[->] (m\k) -- (comb);
+    \draw[->] (comb) -- (6.4,0.3) node[right] {$o$};
+\end{tikzpicture}
+\end{center}
+
+\noindent I forget, input e output gate della LSTM (2.7) sono \textbf{già meccanismi di attenzione}: a ogni passo la rete decide su quali componenti della memoria e dell'input concentrarsi.
+
+\paragraph{Squeeze and Excitation}
+Un altro esempio, per le immagini, sono i layer \textbf{Squeeze and Excitation} (SE). Ricevono una feature map $W\times H\times C$ e decidono \emph{su quali canali} concentrarsi, in modo diverso per ogni immagine:
+\begin{enumerate}
+    \item \textbf{squeeze}: un global pooling riduce ogni canale a un solo numero (la sua media), $1\times1\times C$;
+    \item \textbf{excitation}: due layer densi, il primo con ReLU che comprime a $C/r$ valori, il secondo con sigmoide che riporta a $C$ pesi in $(0,1)$;
+    \item \textbf{scale}: ogni canale della feature map originale viene moltiplicato per il suo peso.
+\end{enumerate}
+I pesi dipendono dall'immagine stessa: è una forma di \textbf{self-attention} sui canali.
+
+\begin{esempiobox}{SE su tre canali}
+Una feature map ha 3 canali: «pelo», «ruote», «cielo». Per la foto di un gatto il pooling dà medie $(0.8,\,0.1,\,0.5)$; i due layer densi producono i pesi $(0.95,\,0.05,\,0.3)$. Dopo lo scale il canale «pelo» resta quasi intatto, «ruote» è quasi spento, «cielo» attenuato. Per la foto di un'auto la stessa rete produrrebbe pesi diversi: l'attenzione si adatta all'ingresso.
+\end{esempiobox}
+
+\subsubsection{Il paradigma chiave--valore}
+
+\noindent Il layer di attenzione più comune funziona come un \textbf{dizionario «sfumato»}. Un dizionario normale ha coppie (\textbf{chiave} $k_i$, \textbf{valore} $v_i$): cerco una chiave esatta e ottengo il suo valore. Qui invece la mia richiesta, la \textbf{query} $q$, viene confrontata con \emph{tutte} le chiavi, e ottengo un miscuglio dei valori: tanto di quelli la cui chiave somiglia alla query, poco degli altri. È come in biblioteca: ho una domanda (query), ogni libro ha un titolo (key) e un contenuto (value). Confronto la domanda con i titoli e leggo di più i libri pertinenti.
+
+\noindent Nella \emph{self-attention} ogni parola produce tutti e tre i vettori:
+\begin{itemize}
+    \item \textbf{Query} $\mathbf{q}$: «che cosa sto cercando?»;
+    \item \textbf{Key} $\mathbf{k}$: «di che cosa parlo?», l'etichetta con cui le altre mi trovano;
+    \item \textbf{Value} $\mathbf{v}$: «che informazione do a chi mi sceglie?».
+\end{itemize}
+
+\noindent In tre passi:
+\begin{enumerate}
+    \item \textbf{punteggi}: per ogni chiave $a_i=\alpha(q,k_i)$, quanto la chiave «somiglia» alla query;
+    \item \textbf{pesi di attenzione}: $\mathbf{b}=\text{softmax}(\mathbf{a})$, cioè $b_i=e^{a_i}/\sum_j e^{a_j}$. Sono positivi e sommano a 1 (la softmax di 1.7);
+    \item \textbf{uscita}: la media pesata dei valori, $o=\sum_{i=1}^n b_i\,v_i$.
+\end{enumerate}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}]
+    \foreach \x/\n in {0/1,1.5/2,3/3} {
+        \node[draw, fill=blue!12, minimum width=0.7cm] (k\n) at (\x,0) {$k_{\n}$};
+        \node[draw, fill=blue!25, minimum width=0.7cm] (v\n) at (\x,3.2) {$v_{\n}$};
+        \node[circle, draw, fill=red!15, inner sep=0.5pt] (m\n) at (\x,2.1) {$\times$};
+        \draw[->] (v\n) -- (m\n);
+    }
+    \node[draw, fill=yellow!35, minimum width=4cm] (att) at (1.5,1.0) {punteggi $\alpha(q,k_i)$ + softmax};
+    \foreach \n in {1,2,3} \draw[->] (k\n) -- (k\n|-att.south);
+    \foreach \n in {1,2,3} \draw[->, orange!80!black] (m\n|-att.north) -- node[left, font=\scriptsize] {$b_{\n}$} (m\n);
+    \node[draw, fill=green!15, minimum width=0.7cm] (q) at (5,0) {$q$};
+    \draw[->] (q) |- (att.east);
+    \node[circle, draw, fill=red!15, inner sep=0.5pt] (sum) at (5,2.1) {$+$};
+    \foreach \n in {1,2,3} \draw[->] (m\n) to[bend left=25] (sum);
+    \draw[->] (sum) -- (5,3.2) node[above] {$o$};
+\end{tikzpicture}
+\end{center}
+
+\noindent Spesso chiavi e valori coincidono. Quando query, chiavi e valori nascono tutti dalla \emph{stessa} sequenza si parla di \textbf{self-attention}: le parole di una frase si interrogano a vicenda.
+
+\noindent In formule, per la parola $i$: punteggio con ogni parola $j$ (prodotto scalare $\mathbf{q}_i\cdot\mathbf{k}_j$), softmax, media pesata dei value:
+\[
+b_{ij}=\frac{\exp(\mathbf{q}_i\cdot\mathbf{k}_j)}{\sum_{j'}\exp(\mathbf{q}_i\cdot\mathbf{k}_{j'})},
+\qquad
+\mathbf{o}_i=\sum_j b_{ij}\,\mathbf{v}_j .
+\]
+$b_{ij}$ si legge «quanta attenzione la parola $i$ dà alla parola $j$»; per ogni $i$ questi pesi sommano a 1. L'uscita $\mathbf{o}_i$ è la nuova versione della parola $i$, arricchita con il contesto. In pratica i punteggi si dividono per $\sqrt{d_k}$ (con $d_k$ lunghezza delle key): senza, con vettori lunghi la softmax darebbe quasi tutto a una sola parola.
+
+\paragraph{Funzioni di punteggio}
+Funzioni di punteggio diverse danno layer di attenzione diversi. Le due più usate:
+\begin{itemize}
+    \item \textbf{prodotto scalare} (\emph{scaled dot product}): $\alpha(q,k)=q\cdot k/\sqrt d$. Query e chiave devono avere la stessa dimensione $d$. Il prodotto scalare è grande quando i vettori puntano nella stessa direzione; la divisione per $\sqrt d$ evita punteggi enormi, e quindi una softmax troppo «appuntita», quando $d$ è grande;
+    \item \textbf{MLP}: $\alpha(k,q)=\tanh(W_k\,k+W_q\,q)$, calcolato da una piccola rete, di solito un solo layer. Ha pesi propri e non richiede che $q$ e $k$ abbiano la stessa dimensione.
+\end{itemize}
+
+\begin{esempiobox}{Un passo di attenzione con il prodotto scalare}
+Query $q=(1,0)$, tre chiavi $k_1=(2,0)$, $k_2=(0,2)$, $k_3=(1,1)$, con valori (scalari, per semplicità) $v_1=10$, $v_2=0$, $v_3=5$. Qui $d=2$, $\sqrt2\approx1.41$.
+
+\smallskip
+\noindent\textbf{1. Punteggi.} $a_1=2/1.41\approx1.41$, $\;a_2=0/1.41=0$, $\;a_3=1/1.41\approx0.71$.
+
+\noindent\textbf{2. Softmax.} $e^{1.41}\approx4.11$, $e^0=1$, $e^{0.71}\approx2.03$; somma $7.14$:
+\[
+\mathbf{b}\approx(0.58,\;0.14,\;0.28).
+\]
+\noindent\textbf{3. Uscita.} $o=0.58\cdot10+0.14\cdot0+0.28\cdot5\approx5.8+0+1.4=7.2$.
+
+\smallskip
+\noindent La chiave più simile alla query ($k_1$, stessa direzione) ottiene il peso maggiore, quella ortogonale ($k_2$) il minore, ma nessuna è esclusa del tutto: l'uscita è dominata da $v_1$, con un contributo di $v_3$.
+\end{esempiobox}
+
+\paragraph{Il layer \texttt{Attention} in Keras}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{L{3.2cm}L{6.5cm}}
+    \toprule
+    dimensione input & query $(T_q,d_q)$, chiavi $(T_k,d_k)$, valori $(T_v,d_v)$ \\
+    specifica & \texttt{Attention()} \\
+    dimensione output & $(T_q,d_v)$ \\
+    parametri & 0 \\
+    \bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+    \item $d_k$ deve essere uguale a $d_q$ (servono per il prodotto scalare), e $T_k$ uguale a $T_v$ (a ogni chiave il suo valore);
+    \item le chiavi sono opzionali: se non si passano, si usano i valori anche come chiavi;
+    \item l'uscita ha una riga per ogni query, ognuna media pesata dei valori;
+    \item \textbf{zero parametri}: il prodotto scalare non ha pesi. Il layer non impara nulla da solo; imparano i layer che producono query, chiavi e valori.
+\end{itemize}
+
+\subsubsection{Multi-Head Attention}
+
+\noindent Una sola attenzione fa \emph{una} media pesata per query: è come avere un solo paio d'occhi. Spesso però di una frase vanno guardate più cose insieme. In «il gatto che ho visto ieri dorme», per capire «dorme» serve sapere chi (\emph{gatto}) e anche quando è stato visto (\emph{ieri}).
+
+\noindent Soluzione: più \textbf{teste} (\emph{heads}) che lavorano in parallelo, ognuna con la sua attenzione. Ogni testa:
+\begin{enumerate}
+    \item trasforma query, chiavi e valori con \textbf{tre matrici di pesi sue} (le \emph{proiezioni lineari}), che li portano a vettori di lunghezza $k$ (\texttt{key\_dim}). Le stesse matrici valgono per tutte le parole;
+    \item calcola la scaled dot-product attention in quello spazio.
+\end{enumerate}
+Le uscite delle teste si \textbf{concatenano} lungo la dimensione delle feature e una \textbf{proiezione lineare finale} riporta il risultato alla dimensione della query.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}]
+    \node[draw, rounded corners, fill=blue!12] (in) at (0,2.2) {ingresso: 48};
+    \foreach \i/\x in {1/-3,2/-1,3/1,4/3}
+        \node[draw, rounded corners, fill=yellow!35, align=center] (h\i) at (\x,1) {testa \i\\32};
+    \node[draw, rounded corners, fill=green!15] (cat) at (0,-0.2) {concatenazione: 128};
+    \node[draw, rounded corners, fill=red!12] (out) at (0,-1.5) {uscita: 48};
+    \foreach \i in {1,...,4} { \draw[->] (in) -- (h\i); \draw[->] (h\i) -- (cat); }
+    \draw[->] (cat) -- node[right, font=\scriptsize] {proiezione $128\times48$} (out);
+\end{tikzpicture}
+\end{center}
+
+\noindent Come si legge la figura: l'ingresso (48 numeri) va a tutte le 4 teste; ognuna produce 32 numeri; si affiancano ($4\times32=128$); un'ultima matrice li riporta a 48. Siccome ogni testa ha pesi propri, ognuna impara a guardare cose diverse: per esempio una i legami grammaticali, un'altra le parole vicine.
+
+\paragraph{Conteggio dei parametri}
+Con $h$ teste (\texttt{num\_heads}), dimensione $d$ (\texttt{dim}, supponendo $d_q=d_k=d_v=d$) e $k$ (\texttt{key\_dim}):
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lcccc}
+    \toprule
+    \textbf{Proiezione} & \textbf{Pesi} & \textbf{Bias} & \textbf{Totale} \\
+    \midrule
+    Query & $h(dk)$ & $hk$ & $h(dk+k)$ \\
+    Chiavi & $h(dk)$ & $hk$ & $h(dk+k)$ \\
+    Valori & $h(dk)$ & $hk$ & $h(dk+k)$ \\
+    Uscita & $(hk)d$ & $d$ & $hkd+d$ \\
+    \midrule
+    \textbf{Totale} & $4hdk$ & $3hk+d$ & $4hdk+3hk+d$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+Si legge come per un layer denso: ogni proiezione porta $d$ valori in $k$, quindi $dk$ pesi e $k$ bias per testa; la proiezione d'uscita porta $hk$ valori in $d$.
+
+\begin{esempiobox}{Il caso della figura}
+$h=4$ teste, $d=48$, $k=32$:
+\[
+4hdk=4\cdot4\cdot48\cdot32=24576,\qquad 3hk+d=3\cdot4\cdot32+48=432,
+\]
+in totale $25008$ parametri. Come per la LSTM, il numero non dipende dalla lunghezza della sequenza.
+\end{esempiobox}
+
+\paragraph{Il layer \texttt{MultiHeadAttention} in Keras}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{L{3.2cm}L{8cm}}
+    \toprule
+    dimensione input & query $(T_q,d_q)$, chiavi $(T_k,d_k)$, valori $(T_v,d_v)$ \\
+    specifica & \texttt{MultiHeadAttention(num\_heads, key\_dim)} \\
+    dimensione output & $(T_q,d_v)$ \\
+    parametri & \texttt{num\_heads}$\cdot$(4$\cdot$\texttt{dim}$\cdot$\texttt{key\_dim}$+$3$\cdot$\texttt{key\_dim})$+$\texttt{dim} \\
+    \bottomrule
+\end{tabular}
+\end{center}
+Valgono le stesse regole di \texttt{Attention} ($d_k=d_q$, $T_k=T_v$, chiavi opzionali). Per default la dimensione d'uscita è $d_q$, ma si può configurare.
+
+\subsubsection{LSTM e attenzione a confronto}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{L{3cm}L{4.6cm}L{4.6cm}}
+    \toprule
+    \textbf{Proprietà} & \textbf{LSTM} & \textbf{Self-attention} \\
+    \midrule
+    Meccanismo & aggiornamento ricorrente dello stato & interazione tra posizioni in base al contenuto \\
+    Memoria & stato e cella di dimensione fissa & accesso diretto alle rappresentazioni precedenti \\
+    Dipendenze lunghe & passano per tutti gli stati intermedi & interazione diretta tra posizioni lontane \\
+    Posizione & implicita nell'ordine di elaborazione & va fornita esplicitamente \\
+    Parallelismo & intrinsecamente sequenziale & molto parallela \\
+    Costo & lineare nella lunghezza & quadratico nella lunghezza \\
+    Bias induttivo & elaborazione sequenziale & recupero selettivo dell'informazione \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Con $n$ la lunghezza della sequenza (e dimensioni delle rappresentazioni fisse):
+\begin{center}
+\small
+\begin{tabular}{lcc}
+    \toprule
+    & \textbf{LSTM} & \textbf{Self-attention} \\
+    \midrule
+    Costo computazionale & $O(n)$ & $O(n^2)$ \\
+    Parallelizzazione tra posizioni & limitata & alta \\
+    Cammino massimo tra due elementi & $O(n)$ & $O(1)$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+    \item la LSTM fa $n$ aggiornamenti \textbf{intrinsecamente sequenziali}: il passo $t$ aspetta il passo $t-1$;
+    \item la self-attention fa $n^2$ confronti a coppie (ogni elemento con ogni altro), ma \textbf{tutti indipendenti}, quindi calcolabili insieme;
+    \item per questo, nonostante il costo maggiore, l'attenzione può essere \emph{più veloce} su hardware parallelo come le GPU.
+\end{itemize}
+
+\begin{esempiobox}{Quanto costa davvero}
+Frase di $n=100$ parole. La LSTM fa 100 passi, uno dopo l'altro. La self-attention calcola $100^2=10\,000$ punteggi, ma una GPU li fa tutti in parallelo, come un unico prodotto di matrici. Per collegare la parola 1 alla parola 100, la LSTM fa passare l'informazione per 99 stati intermedi; la self-attention le confronta direttamente, in un passo.
+\end{esempiobox}
+
+\begin{attenzionebox}{L'attenzione non vede l'ordine}
+La media pesata $\sum_i b_iv_i$ non cambia se si permutano le coppie (chiave, valore): per la self-attention «il cane morde l'uomo» e «l'uomo morde il cane» sono lo stesso insieme di parole. L'informazione di \textbf{posizione} va aggiunta esplicitamente agli ingressi (\emph{positional encoding}). Inoltre il costo $O(n^2)$ pesa sulle sequenze molto lunghe: raddoppiare la lunghezza quadruplica i confronti.
+\end{attenzionebox}
+
+\subsubsection{Un'applicazione: la traduzione}
+
+\noindent L'attenzione nasce proprio per la traduzione, con l'articolo \emph{Neural Machine Translation by jointly learning to align and to translate} (Bahdanau, Cho, Bengio, 2015). Il titolo nomina due compiti, imparati insieme:
+\begin{itemize}
+    \item \textbf{allineamento}: capire quali parti della frase d'ingresso sono rilevanti per ciascuna parola d'uscita;
+    \item \textbf{traduzione}: usare quell'informazione per scegliere la parola d'uscita giusta.
+\end{itemize}
+
+\noindent \textbf{L'allineamento è una forma di attenzione.} Traducendo «the European Economic Area» in «la zone économique européenne», l'ordine si inverte: per scrivere «économique» il decoder deve guardare «Economic», per «européenne» deve guardare «European». Nessuna finestra fissa o lettura in ordine lo garantisce; l'attenzione sì.
+
+\paragraph{Come si produce la mappa di attenzione}
+Rispetto al seq2seq di 2.7 cambia solo il collegamento tra encoder e decoder:
+\begin{enumerate}
+    \item l'encoder (RNN) legge la frase e \textbf{conserva tutti} i suoi stati $h_1,\dots,h_n$, uno per parola, invece di tenere solo l'ultimo;
+    \item a ogni passo il decoder genera una \textbf{query} che descrive cosa vuole guardare;
+    \item la query viene confrontata con ogni stato dell'encoder (prodotto scalare): i punteggi passano per una softmax e danno la \textbf{distribuzione di attenzione};
+    \item la media pesata degli stati è il contesto con cui il decoder sceglie la parola successiva.
+\end{enumerate}
+Qui gli stati dell'encoder fanno sia da chiavi sia da valori. Per ogni parola tradotta si ottiene una riga di pesi: messe insieme formano la \textbf{mappa di allineamento}, che si può visualizzare e mostra quale parola sorgente la rete ha «guardato».
+
+\noindent Come dicono gli autori: lasciando decidere al decoder a quali parti della frase prestare attenzione, l'encoder non deve più comprimere tutta l'informazione in un vettore di lunghezza fissa; l'informazione resta distribuita lungo la sequenza di annotazioni e il decoder la recupera selettivamente. Lettura consigliata: \emph{Attention and Augmented Recurrent Neural Networks} (Olah e Carter).
+
+\Needspace{10\baselineskip}
+\noindent\textbf{In sintesi (2.8).}
+\begin{itemize}
+    \item Attenzione = concentrarsi sulle parti utili dell'ingresso. In una rete deve essere derivabile: si guarda tutto, con pesi diversi.
+    \item I gate (LSTM, Squeeze and Excitation) sono già attenzione: mappe di pesi in $(0,1)$ generate dal contesto.
+    \item Paradigma chiave--valore: punteggi $\alpha(q,k_i)$, softmax, media pesata dei valori. Punteggio tipico: $q\cdot k/\sqrt d$.
+    \item Multi-head: più teste con proiezioni apprese, concatenate e riproiettate; $4hdk+3hk+d$ parametri.
+    \item Rispetto alla LSTM: costo $O(n^2)$ invece di $O(n)$, ma parallela e con cammino $O(1)$ tra elementi lontani; serve aggiungere la posizione.
+    \item Nella traduzione l'attenzione realizza l'allineamento ed elimina il collo di bottiglia del vettore fisso.
+\end{itemize}
+
+\subsection{Il Transformer}
+
+\noindent In 2.8 abbiamo costruito il layer di attenzione. Domanda: \emph{come si fa, con solo attenzione e strati densi, un modello che scrive testo una parola dopo l'altra, senza ricorrenza?} La risposta è il \textbf{Transformer}, la base dei grandi modelli del linguaggio (LLM) come GPT.
+
+\noindent Un termine prima di cominciare: un \textbf{token} è un pezzetto di testo (una parola o parte di parola). Per semplicità, leggi «token = parola».
+
+\begin{ideabox}{Idea chiave}
+Un Transformer è una \textbf{pila di blocchi} tutti uguali: self-attention + feed-forward, con connessioni residue e normalizzazione. Servono due correzioni: aggiungere la \textbf{posizione} (l'attenzione non vede l'ordine) e \textbf{mascherare il futuro} (per predire la parola successiva non bisogna poterla vedere).
+\end{ideabox}
+
+\subsubsection{Il blocco Transformer}
+
+\noindent Un \textbf{blocco} compone due moduli:
+\begin{itemize}
+    \item un layer di \textbf{self-attention} (2.8): i token si scambiano informazione;
+    \item un modulo \textbf{feed-forward} (FFNN, un paio di layer densi), \textbf{condiviso} da tutti i token: la stessa rete, con gli stessi pesi, rielabora ogni token separatamente.
+\end{itemize}
+Attorno a entrambi c'è una \textbf{connessione residua} ($y=x+f(x)$, come in ResNet, 2.6) seguita da una \textbf{normalizzazione} (\emph{layer norm}: riscala le attivazioni di ogni token, per stabilizzare il training). È lo schema della figura qui sotto.
+
+\noindent In breve: l'attenzione \emph{mescola} l'informazione \textbf{tra} token diversi; il feed-forward la \emph{rielabora} \textbf{dentro} ciascun token.
 
 \begin{center}
 \begin{tikzpicture}[>=Stealth, every node/.style={font=\small}, scale=0.85]
@@ -2594,9 +3701,172 @@ I pesi $\alpha_{ij}$ sommano a 1: dicono «quanta attenzione» $i$ presta a $j$.
 \end{tikzpicture}
 \end{center}
 
+\begin{esempiobox}{Cosa fa ciascun modulo}
+Frase «la banca del fiume». Dopo l'embedding il token «banca» è ambiguo (istituto o riva?). Nella self-attention «banca» presta molta attenzione a «fiume» e il suo vettore si arricchisce di quell'informazione. Poi il feed-forward, guardando solo il nuovo vettore di «banca», può trasformarlo in una rappresentazione di «riva». Impilando blocchi il processo si ripete, con rappresentazioni sempre più raffinate.
+\end{esempiobox}
+
+\subsubsection{L'architettura decoder-only}
+
+\noindent Un Transformer è, in sostanza, una \textbf{pila di blocchi}:
+\begin{enumerate}
+    \item ogni token diventa un vettore di numeri (\textbf{embedding});
+    \item a ogni vettore si somma un \textbf{embedding di posizione};
+    \item i vettori attraversano $N$ blocchi uguali (ognuno con i suoi pesi);
+    \item escono vettori della stessa forma, uno per token, da cui una softmax predice il token successivo.
+\end{enumerate}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}]
+    \foreach \i/\x in {1/0,2/1.4,3/2.8,4/4.2} {
+        \node[draw, fill=blue!12, minimum width=1cm] (t\i) at (\x,0) {tok \i};
+        \node[circle, draw, inner sep=0.5pt] (p\i) at (\x,0.7) {$+$};
+        \draw[->] (t\i) -- (p\i);
+        \draw[->] (p\i) -- (\x,1.55);
+        \draw[->] (\x,3.55) -- (\x,4.1);
+        \node[draw, fill=red!12, minimum width=1cm] (o\i) at (\x,4.5) {out \i};
+    }
+    \node[draw, fill=yellow!30, minimum width=5.4cm] at (2.1,1.25) {embedding di posizione};
+    \node[draw, fill=orange!20, minimum width=5.4cm] at (2.1,1.9) {blocco 1};
+    \node[draw, fill=orange!20, minimum width=5.4cm] at (2.1,2.55) {blocco 2};
+    \node at (2.1,2.95) {$\vdots$};
+    \node[draw, fill=orange!20, minimum width=5.4cm] at (2.1,3.4) {blocco $N$};
+    % block detail
+    \begin{scope}[xshift=7.6cm]
+        \draw[rounded corners, draw=gray] (-1.75,-0.2) rectangle (1.75,4.9);
+        \node[draw, fill=blue!10, minimum width=2.7cm] (ln1) at (0,0.4) {Layer Norm};
+        \node[draw, fill=green!15, minimum width=2.7cm, font=\scriptsize] (msa) at (0,1.2) {Masked Self-Attention};
+        \node[circle, draw, inner sep=0.5pt] (a1) at (0,2.0) {$+$};
+        \node[draw, fill=blue!10, minimum width=2.7cm] (ln2) at (0,2.8) {Layer Norm};
+        \node[draw, fill=red!12, minimum width=2.7cm] (ff) at (0,3.6) {FFNN};
+        \node[circle, draw, inner sep=0.5pt] (a2) at (0,4.4) {$+$};
+        \draw[->] (0,-0.5) -- (ln1); \draw[->] (ln1) -- (msa); \draw[->] (msa) -- (a1);
+        \draw[->] (a1) -- (ln2); \draw[->] (ln2) -- (ff); \draw[->] (ff) -- (a2); \draw[->] (a2) -- (0,5.2);
+        \draw[->, gray] (0,-0.05) -- (1.55,-0.05) -- (1.55,2.0) -- (a1);
+        \draw[->, gray] (0,2.25) -- (1.55,2.25) -- (1.55,4.4) -- (a2);
+    \end{scope}
+    \draw[dashed, gray] (4.8,3.4) -- (5.85,4.7);
+    \draw[dashed, gray] (4.8,3.4) -- (5.85,-0.2);
+\end{tikzpicture}
+\end{center}
+
+\noindent Nel disegno la normalizzazione sta \emph{prima} di ogni modulo (\emph{pre-norm}), nella figura precedente \emph{dopo} la somma residua (\emph{post-norm}): sono due varianti dello stesso blocco, la prima è la più usata oggi perché più stabile da addestrare.
+
+\noindent Così com'è, la pila ha \textbf{due problemi}:
+\begin{enumerate}
+    \item l'attenzione \textbf{non vede l'ordine} $\Rightarrow$ soluzione: \emph{positional encoding};
+    \item l'attenzione è applicata \textbf{all'intera sequenza}, futuro compreso $\Rightarrow$ soluzione: \emph{mascherare il futuro}.
+\end{enumerate}
+
+\subsubsection{Problema 1: il positional encoding}
+
+\noindent L'attenzione fa una media pesata, e una media non bada all'ordine: senza aiuto «il cane morde l'uomo» e «l'uomo morde il cane» sono indistinguibili. La soluzione è il \textbf{positional encoding}: un vettore $PE_{pos}$ che dipende solo dalla posizione $pos$ (1ª parola, 2ª parola, \dots) e che si \textbf{somma} all'embedding. Così la parola «cane» in seconda posizione e «cane» in quinta diventano due vettori diversi.
+
+Si somma \textbf{una sola volta, all'ingresso} della pila, non a ogni blocco.
+
+\noindent La definizione esatta è tecnica e fuori dal programma. Conta una proprietà: per passare da $PE_{pos}$ a $PE_{pos+k}$ (cioè $k$ posti più avanti) basta una \textbf{trasformazione lineare} che dipende solo da $k$, non da $pos$. Poiché le teste di attenzione fanno proprio trasformazioni lineari, possono imparare regole come «guarda la parola due posti prima», valide in qualunque punto della frase.
+
+\begin{esempiobox}{Intuizione: le lancette di un orologio}
+Pensiamo alla posizione come all'angolo di una lancetta: la posizione $pos$ è la lancetta ruotata di $pos$ scatti. Passare dalla posizione $pos$ a $pos+2$ vuol dire ruotare di 2 scatti, \emph{sempre la stessa rotazione}, che è una trasformazione lineare, qualunque sia $pos$. Il positional encoding reale usa molte «lancette» (seni e coseni) a velocità diverse: quelle veloci distinguono posizioni vicine, quelle lente posizioni lontane.
+\end{esempiobox}
+
+\subsubsection{Problema 2: il compito di apprendimento}
+
+\noindent Per il \textbf{language modeling} il compito è predire il \textbf{token successivo}. Dalla stessa frase si ricavano ingresso e target, spostati di un passo:
+\begin{center}
+\small
+\begin{tabular}{lccccc}
+    \toprule
+    \textbf{Ingresso} & The & cat & sat & on & the \\
+    \textbf{Target} & cat & sat & on & the & mat \\
+    \bottomrule
+\end{tabular}
+\end{center}
+Le due sequenze hanno la stessa lunghezza e il modello elabora \textbf{tutto l'ingresso in parallelo}: in un solo passaggio produce 5 predizioni, una per posizione, e ognuna ha la sua loss. È il self-supervised learning visto in 2.7.
+
+\noindent Ma qui c'è un problema: nella self-attention \textbf{ogni token guarda tutti gli altri}, anche quelli successivi. Per predire il token $t+1$ il modello non deve vederlo, altrimenti alla posizione di «sat» basterebbe copiare il token seguente, «on»: loss bassissima in training, modello inutile quando deve generare davvero (il futuro non c'è ancora). Bisogna imporre la \textbf{causalità}: ogni token vede solo sé stesso e il passato.
+
+\paragraph{Masked self-attention}
+Il rimedio è la \textbf{maschera}. Tutti i punteggi di attenzione stanno in una tabella $T\times T$ (con $T$ il numero di token): la riga $i$ contiene i punteggi del token $i$ verso tutti gli altri. Sopra la diagonale ci sono i punteggi verso il \emph{futuro}. Prima della softmax (fatta riga per riga) li mettiamo tutti a $-\infty$: siccome $e^{-\infty}=0$, quei token ricevono peso \textbf{zero}, e i pesi rimasti sommano ancora a 1.
+
+\begin{esempiobox}{Mascherare una frase di 3 token}
+Token «The cat sat», punteggi già calcolati:
+\[
+\begin{pmatrix} 2 & 1 & 0\\ 1 & 2 & 3\\ 0 & 1 & 1\end{pmatrix}
+\;\xrightarrow{\text{maschera}}\;
+\begin{pmatrix} 2 & -\infty & -\infty\\ 1 & 2 & -\infty\\ 0 & 1 & 1\end{pmatrix}
+\;\xrightarrow{\text{softmax per riga}}\;
+\begin{pmatrix} 1 & 0 & 0\\ 0.27 & 0.73 & 0\\ 0.16 & 0.42 & 0.42\end{pmatrix}.
+\]
+Riga 2 («cat»): $e^1\approx2.72$, $e^2\approx7.39$, somma $10.11$, quindi $0.27$ e $0.73$. Senza maschera «cat» avrebbe dato il peso maggiore a «sat» (punteggio 3), cioè proprio alla parola che deve predire. Riga 3: $e^0=1$, $e^1\approx2.72$ due volte, somma $6.44$. Il primo token vede solo sé stesso.
+\end{esempiobox}
+
+\begin{attenzionebox}{La maschera si applica prima della softmax}
+Azzerare i pesi \emph{dopo} la softmax lascerebbe righe che non sommano più a 1. Mettendo $-\infty$ \emph{prima}, la softmax normalizza automaticamente solo sui token visibili. E la maschera non rende il modello sequenziale: il training resta in parallelo su tutte le posizioni, e ogni posizione vede semplicemente meno token.
+\end{attenzionebox}
+
+\subsubsection{Generazione condizionata}
+
+\noindent Spesso non vogliamo testo a caso, ma testo \textbf{che dipende da qualcosa}: la traduzione di una frase, il riassunto di un documento, la risposta a una domanda. Si dice generazione \textbf{condizionata}. Ci sono due famiglie di Transformer, che differiscono per \emph{dove} mettono il testo di partenza.
+
+\paragraph{Encoder-decoder (T5, BART, \dots)}
+\begin{itemize}
+    \item un \textbf{encoder} (blocchi senza maschera: ogni token vede tutta la frase d'ingresso) trasforma l'ingresso in una rappresentazione latente \emph{prima} che il decoder inizi a generare;
+    \item il \textbf{decoder} (blocchi con self-attention mascherata) genera l'uscita e consulta le rappresentazioni dell'encoder tramite \textbf{cross-attention}: le query vengono dal decoder, chiavi e valori dall'encoder. È l'allineamento di Bahdanau (2.8), senza ricorrenza;
+    \item obiettivo tipico: \textbf{sequence-to-sequence} (tradurre una frase, riassumere un documento).
+\end{itemize}
+Separare l'elaborazione dell'ingresso li rende adatti a \textbf{ingressi strutturati}.
+
+\paragraph{Decoder-only (GPT, LLaMA, Falcon, \dots)}
+\begin{itemize}
+    \item niente encoder separato: tutti gli embedding (token del testo, input di condizionamento, ecc.) sono inseriti \textbf{nella stessa sequenza};
+    \item il modello deve imparare a interpretare il condizionamento \textbf{solo tramite la self-attention};
+    \item obiettivo: \textbf{causal language modeling}, predire il token successivo in modo \textbf{autoregressivo} (ogni token generato viene aggiunto all'ingresso e si predice il successivo).
+\end{itemize}
+Mescolare testo, condizionamento e generazione in un unico flusso li rende più \textbf{flessibili}, adatti all'\textbf{in-context learning}: imparare un compito dagli esempi scritti nel prompt, senza cambiare i pesi.
+
+\begin{esempiobox}{Tradurre con le due famiglie}
+Compito: tradurre «Il gatto dorme».
+\begin{itemize}
+    \item \textbf{Encoder-decoder}: l'encoder legge «Il gatto dorme»; il decoder parte da un token iniziale e genera «The», «cat», «sleeps», consultando l'encoder via cross-attention a ogni passo.
+    \item \textbf{Decoder-only}: si scrive un'unica sequenza, il prompt «Traduci in inglese: Il gatto dorme. $\to$», e il modello la continua token dopo token: «The», «cat», «sleeps». Il condizionamento è semplicemente la parte iniziale della sequenza. Con qualche esempio di traduzione nel prompt (in-context learning) il risultato migliora, senza riaddestrare.
+\end{itemize}
+\end{esempiobox}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{L{3cm}L{4.6cm}L{4.6cm}}
+    \toprule
+    & \textbf{Encoder-decoder} & \textbf{Decoder-only} \\
+    \midrule
+    Esempi & T5, BART & GPT, LLaMA, Falcon \\
+    Condizionamento & encoder separato + cross-attention & nella stessa sequenza, via self-attention \\
+    Obiettivo & sequence-to-sequence & token successivo (autoregressivo) \\
+    Punto di forza & ingressi strutturati & flessibilità, in-context learning \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent L'albero evolutivo degli LLM (dal 2018 in poi) mostra tre rami: solo encoder (es.\ BERT), encoder-decoder (T5, BART) e decoder-only (GPT e successori). Il ramo decoder-only è quello che è cresciuto di più ed è alla base dei modelli conversazionali di oggi.
+
+\Needspace{10\baselineskip}
+\noindent\textbf{In sintesi (2.9).}
+\begin{itemize}
+    \item Blocco Transformer: self-attention (tra token) + feed-forward condiviso (dentro ogni token), con residui e normalizzazione. Un Transformer è una pila di blocchi.
+    \item Positional encoding: vettore di posizione sommato all'embedding; $PE_{pos+k}$ è funzione lineare di $PE_{pos}$.
+    \item Language modeling: target = ingresso spostato di un passo, tutte le posizioni addestrate in parallelo.
+    \item Masked self-attention: punteggi sopra la diagonale a $-\infty$ prima della softmax, quindi peso zero sul futuro (causalità).
+    \item Encoder-decoder: encoder + cross-attention, per il seq2seq. Decoder-only: tutto in una sequenza, generazione autoregressiva, in-context learning.
+\end{itemize}
+
 \subsection{Encoder, decoder e composizione}
 
-\noindent CNN, ViT, LSTM e Transformer sono \textbf{componenti}; encoder e decoder sono \textbf{ruoli} dentro un sistema. Un \textbf{encoder} trasforma l'ingresso in una rappresentazione utile (vettore latente $z$); un \textbf{decoder} produce un'uscita, eventualmente condizionata su una rappresentazione codificata. Non devono avere la stessa architettura.
+\noindent CNN, ViT, LSTM e Transformer sono i \textbf{mattoni}. Encoder e decoder sono invece i \textbf{ruoli} che un mattone può avere:
+\begin{itemize}
+    \item l'\textbf{encoder} legge l'ingresso e lo riassume in un vettore di numeri, $z$, detto \emph{latente} (una rappresentazione interna che decide la rete);
+    \item il \textbf{decoder} parte da quel riassunto e produce l'uscita.
+\end{itemize}
+Come un traduttore che prima capisce la frase (encoder) e poi la riscrive in un'altra lingua (decoder). I due non devono avere la stessa architettura.
 
 \begin{center}
 \begin{tikzpicture}[>=Stealth, every node/.style={font=\small}, scale=0.85]
@@ -2655,313 +3925,237 @@ La maggior parte delle applicazioni è la \textbf{combinazione} di un trattament
 \end{tabular}
 \end{center}
 
-\Needspace{10\baselineskip}
-\noindent\textbf{In sintesi (2.6--2.8).}
+\Needspace{8\baselineskip}
+\noindent\textbf{In sintesi (2.10).}
 \begin{itemize}
-    \item La modalità conta: immagini e sequenze richiedono layer specializzati, con il giusto bias induttivo.
-    \item CNN: kernel condiviso, pochi parametri, equivarianza alla traslazione. ViT: patch + attenzione, meno ipotesi, più dati.
-    \item LSTM: memoria regolata da gate, ma calcolo sequenziale. Transformer: self-attention $Q,K,V$, parallelo, con residui e normalizzazione.
-    \item Encoder e decoder sono ruoli; i sistemi multimodali si ottengono componendo componenti diversi con un meccanismo appreso che li collega.
+    \item Encoder e decoder sono ruoli, non architetture.
+    \item I sistemi multimodali compongono componenti diversi con un meccanismo appreso che li collega.
 \end{itemize}
 
-\subsection{Le convoluzioni nel dettaglio}
+\subsection{Encoder-decoder per immagini: autoencoder e U-Net}
 
-\subsubsection{Filtri e operazione di convoluzione}
+\noindent In 2.10 abbiamo visto che l'encoder riassume e il decoder produce. Domanda: \emph{che cosa si fa quando anche l'uscita è un'immagine?} Per esempio: ripulire una foto rumorosa, o colorare ogni pixel secondo l'oggetto a cui appartiene.
 
-\noindent Nelle reti convoluzionali (CNN) non colleghiamo ogni pixel a tutti i neuroni dello strato successivo. Usiamo invece una piccola matrice di pesi chiamata \textbf{kernel} (o \textbf{filtro}), che scorre sull'immagine come una lente d'ingrandimento per cercare un pattern locale specifico.
-
-\begin{ideabox}{La convoluzione è una somma pesata locale}
-Per calcolare un nuovo pixel di uscita si appoggia il centro del kernel sopra il pixel sorgente, si moltiplica ogni valore dell'immagine per il peso corrispondente del kernel e si sommano tutti i risultati.
+\begin{ideabox}{Prima stringere, poi allargare}
+L'immagine viene compressa per capire che cosa contiene, e poi ingrandita di nuovo per produrre un risultato grande quanto l'originale.
 \end{ideabox}
 
-\noindent Un aspetto fondamentale: lo stesso identico kernel viene riutilizzato su tutta l'immagine. In questo modo la rete cerca lo stesso pattern ovunque, producendo una \textbf{feature map} che indica in quali posizioni quel pattern è stato trovato (valori alti $=$ forte somiglianza).
+\subsubsection{Autoencoder}
 
-\begin{esempiobox}{Calcolo passo-passo su una matrice $4\times 5$}
-Applichiamo un filtro $3\times 3$ a un'immagine in ingresso $4\times 5$. Il primo passo posiziona il filtro nell'angolo in alto a sinistra (le 9 celle evidenziate):
-
-\begin{center}
-\begin{tikzpicture}[scale=0.72, every node/.style={font=\small}]
-    % Input 4x5
-    \fill[cyan!25] (0,1) rectangle (3,4);
-    \draw[step=1cm, black] (0,0) grid (5,4);
-    \foreach \x/\v in {0.5/6, 1.5/2, 2.5/3, 3.5/1, 4.5/0} \node at (\x,3.5) {\v};
-    \foreach \x/\v in {0.5/9, 1.5/5, 2.5/1, 3.5/1, 4.5/3} \node at (\x,2.5) {\v};
-    \foreach \x/\v in {0.5/2, 1.5/6, 2.5/5, 3.5/8, 4.5/7} \node at (\x,1.5) {\v};
-    \foreach \x/\v in {0.5/3, 1.5/4, 2.5/4, 3.5/8, 4.5/3} \node at (\x,0.5) {\v};
-    \node[above, font=\bfseries] at (2.5,4.1) {Input ($4\times 5$)};
-
-    % Kernel 3x3
-    \node at (6.0,2.0) {\Large $*$};
-    \draw[step=1cm, orange!80!black, thick, fill=orange!8] (7,0.5) grid (10,3.5);
-    \foreach \x/\v in {7.5/0, 8.5/1, 9.5/0} \node at (\x,3.0) {\v};
-    \foreach \x/\v in {7.5/1, 8.5/-4, 9.5/1} \node at (\x,2.0) {\v};
-    \foreach \x/\v in {7.5/0, 8.5/1, 9.5/0} \node at (\x,1.0) {\v};
-    \node[above, font=\bfseries, orange!80!black] at (8.5,3.6) {Kernel ($3\times 3$)};
-
-    % Output 2x3
-    \node at (11.0,2.0) {\Large $=$};
-    \fill[green!18] (12,2) rectangle (13,3);
-    \draw[step=1cm, black] (12,1) grid (15,3);
-    \node[font=\bfseries] at (12.5,2.5) {$-2$};
-    \node at (13.5,2.5) {$10$};
-    \node at (14.5,2.5) {$9$};
-    \node at (12.5,1.5) {$-8$};
-    \node at (13.5,1.5) {$-1$};
-    \node at (14.5,1.5) {$-11$};
-    \node[above, font=\bfseries] at (13.5,3.1) {Output ($2\times 3$)};
-\end{tikzpicture}
-\end{center}
-
-\noindent Calcoliamo il primo valore in alto a sinistra moltiplicando elemento per elemento e sommando:
-\[
-(6\cdot 0 + 2\cdot 1 + 3\cdot 0) + (9\cdot 1 + 5\cdot (-4) + 1\cdot 1) + (2\cdot 0 + 6\cdot 1 + 5\cdot 0)
-= 2 + (9 - 20 + 1) + 6 = \mathbf{-2}.
-\]
-Facendo scorrere il kernel di un passo a destra si ottiene $10$, poi ancora a destra $9$. Scendendo di una riga e ripetendo da sinistra a destra si completano i valori $-8$, $-1$ e $-11$.
-\end{esempiobox}
-
-\subsubsection{Iperparametri di uno strato convoluzionale}
-
-\noindent Quando progettiamo uno strato convoluzionale scegliamo quattro iperparametri che determinano quanto grande sarà l'uscita e quanti pattern potrà imparare la rete:
-
-\begin{itemize}
-    \item \textbf{Kernel size ($K$)}: la dimensione spaziale del filtro (es.\ $3\times 3$ o $5\times 5$).
-    \item \textbf{Stride ($S$)}: di quanti pixel si sposta il filtro a ogni passo. Con $S=1$ le finestre si sovrappongono molto; con $S>1$ si saltano posizioni, riducendo la dimensione dell'uscita (\emph{downsampling}).
-    \item \textbf{Padding ($P$)}: l'aggiunta di una cornice (solitamente di zeri) attorno all'immagine. Permette di applicare il centro del kernel anche sui pixel ai bordi ed evita che l'immagine si rimpicciolisca troppo dopo molti strati.
-    \item \textbf{Depth / numero di filtri ($N$)}: quanti kernel \emph{diversi} vogliamo imparare in parallelo. Ogni filtro produce una propria feature map, tutte con la stessa altezza e larghezza.
-\end{itemize}
-
-\begin{center}
-\begin{tikzpicture}[scale=0.75, every node/.style={font=\small}]
-    % Padding box
-    \draw[dashed, thick, gray!80!black, fill=gray!6] (-1,-1) rectangle (6,5);
-    \node[above left, font=\small\bfseries, gray!70!black] at (0,5.05) {Padding ($P$)};
-    \draw[<->, thick, gray!70!black] (-1,2.5) -- (0,2.5);
-
-    % Input 4x5
-    \draw[step=1cm, black, fill=white] (0,0) grid (5,4);
-    \foreach \x/\v in {0.5/6, 1.5/2, 2.5/3, 3.5/1, 4.5/0} \node at (\x,3.5) {\v};
-    \foreach \x/\v in {0.5/9, 1.5/5, 2.5/1, 3.5/1, 4.5/3} \node at (\x,2.5) {\v};
-    \foreach \x/\v in {0.5/2, 1.5/6, 2.5/5, 3.5/8, 4.5/7} \node at (\x,1.5) {\v};
-    \foreach \x/\v in {0.5/3, 1.5/4, 2.5/4, 3.5/8, 4.5/3} \node at (\x,0.5) {\v};
-
-    % Kernel window overlapping padding
-    \draw[very thick, red!75!black] (2,2) rectangle (5,5);
-    \draw[->, very thick, red!75!black] (5.1,3.5) -- (7.2,3.5) node[right, font=\bfseries] {Stride ($S$)};
-\end{tikzpicture}
-\end{center}
-
-\paragraph{Modalità di padding}
-Nella pratica si usano due convenzioni principali:
-\begin{itemize}
-    \item \textbf{\texttt{valid}}: nessun padding ($P=0$). Il filtro scorre solo dove entra interamente nell'immagine, quindi l'uscita è sempre più piccola dell'ingresso.
-    \item \textbf{\texttt{same}}: si aggiunge il padding minimo necessario affinché il filtro possa essere applicato un numero intero di volte e (con $S=1$) l'uscita mantenga esattamente le stesse dimensioni spaziali dell'ingresso.
-\end{itemize}
-
-\subsubsection{Calcolo delle dimensioni e dei parametri}
-
-\noindent Dato un ingresso di larghezza $W$, un kernel di lato $K$, un padding totale $P$ (somma dei bordi aggiunti sui due lati dell'asse) e uno stride $S$, la dimensione dell'uscita lungo quell'asse è:
-\[
-W' = \frac{W + P - K}{S} + 1.
-\]
-(Se l'immagine è 2D con altezza $H$ e larghezza $W$, la stessa formula si applica separatamente a entrambi gli assi.)
-
-\begin{esempiobox}{Due esempi di calcolo delle dimensioni}
-\textbf{1. Caso 1D:} ingresso lungo $W=7$, kernel $K=3$ con pesi $[1,0,-1]$, nessun padding ($P=0$).
-\begin{itemize}
-    \item Con stride $S=1$: $W' = \frac{7 + 0 - 3}{1} + 1 = \mathbf{5}$ valori in uscita.
-    \item Con stride $S=2$: $W' = \frac{7 + 0 - 3}{2} + 1 = \mathbf{3}$ valori in uscita.
-\end{itemize}
-
-\smallskip\noindent\textbf{2. Caso 2D (immagine a colori):} ingresso $[32\times 32\times 3]$ (32 pixel per lato, 3 canali RGB). Applichiamo $N=12$ filtri di dimensione $6\times 6$, con stride $S=2$ e padding zero ($P=0$).
-\begin{itemize}
-    \item Altezza e larghezza: $\frac{32 + 0 - 6}{2} + 1 = \mathbf{14}$.
-    \item Profondità: pari al numero di filtri, cioè $\mathbf{12}$.
-    \item Dimensione finale del tensore di uscita: $[14\times 14\times 12]$. Aggiungere subito dopo un layer di attivazione ReLU \emph{non} cambia queste dimensioni.
-\end{itemize}
-\end{esempiobox}
-
-\begin{attenzionebox}{I filtri attraversano sempre tutti i canali in ingresso}
-Un errore frequente è pensare che un filtro $3\times 3$ su un'immagine RGB abbia solo $3\times 3 = 9$ pesi. In realtà (salvo architetture speciali come le \emph{separable convolutions}), un filtro lavora simultaneamente su \textbf{tutti i $C$ canali} dell'ingresso: la sua forma reale è un parallelepipedo $K \times K \times C$. In questo modo cattura allo stesso tempo relazioni spaziali (pixel vicini) e relazioni tra canali (combinazioni di colori).
-\end{attenzionebox}
-
-\noindent Possiamo quindi riassumere le specifiche e il numero di parametri apprendibili di uno strato convoluzionale (incluso un bias per ciascuno degli $N$ filtri):
-
-\begin{center}
-\small
-\renewcommand{\arraystretch}{1.25}
-\begin{tabular}{lccc}
-    \toprule
-    \textbf{Strato} & \textbf{Ingresso} & \textbf{Uscita} & \textbf{Parametri totali} \\
-    \midrule
-    \texttt{Conv1D(N, K, P, S)} & $(W, C)$ & $(W', N)$ & $(C \cdot K) \cdot N + N$ \\
-    \texttt{Conv2D(N, K, P, S)} & $(H, W, C)$ & $(H', W', N)$ & $(C \cdot K \cdot K) \cdot N + N$ \\
-    \bottomrule
-\end{tabular}
-\end{center}
-
-\subsubsection{Cosa fanno davvero i filtri: immagini come superfici e rilevamento di pattern}
-
-\noindent Per capire perché i filtri funzionano così bene, guardiamo un'immagine per quello che è per un computer: una matrice di numeri (da $0$ a $255$ per il livello di grigio, oppure tre matrici RGB). Se rappresentiamo l'intensità luminosa come un'altezza su un piano, l'immagine diventa una \textbf{superficie 3D}: le zone scure sono valli basse, quelle chiare sono altopiani elevati.
-
-\begin{ideabox}{I bordi sono discontinuità della superficie}
-Un bordo, uno spigolo o un contorno corrispondono a punti in cui l'intensità luminosa cambia bruscamente (un gradino ripido nella superficie). I filtri di convoluzione servono proprio a misurare queste variazioni locali.
-\end{ideabox}
-
-\begin{esempiobox}{Derivate finite e filtro Laplaciano}
-Supponiamo di voler trovare dove si passa bruscamente da una zona scura a una chiara procedendo da sinistra verso destra. Usiamo un filtro di \textbf{derivata finita} orizzontale:
-\[
-K_{\text{orizz}} = \begin{bmatrix} -1 & 0 & 1 \end{bmatrix},
-\qquad\text{oppure verticale:}\qquad
-K_{\text{vert}} = \begin{bmatrix} -1 \\ 0 \\ 1 \end{bmatrix}.
-\]
-\begin{itemize}
-    \item Su una zona uniforme (es.\ pixel $[100, 100, 100]$), il prodotto scalare dà $-100 + 0 + 100 = \mathbf{0}$: nessuna variazione, nessun bordo.
-    \item Passando dal nero al bianco (es.\ $[10, 10, 200]$), otteniamo $-10 + 0 + 200 = \mathbf{+190}$: risposta forte positiva (pattern trovato).
-    \item Passando dal bianco al nero (es.\ $[200, 10, 10]$), otteniamo $-200 + 0 + 10 = \mathbf{-190}$: risposta forte negativa (pattern opposto).
-\end{itemize}
-
-\smallskip\noindent Se invece vogliamo rilevare discontinuità in \emph{tutte} le direzioni contemporaneamente (contorni completi), usiamo il \textbf{Laplaciano discreto}:
-\[
-K_{\text{Lap}} = \begin{bmatrix} 0 & -1 & 0 \\ -1 & 4 & -1 \\ 0 & -1 & 0 \end{bmatrix}.
-\]
-Questo filtro confronta il pixel centrale con i suoi quattro vicini ortogonali: se l'area è piatta dà $0$, mentre accende tutti i contorni dell'immagine indipendentemente dal loro orientamento.
-\end{esempiobox}
-
-\noindent Nelle CNN moderne non progettiamo questi kernel a mano: li lasciamo \textbf{imparare alla rete} tramite backpropagation. Impilando più strati convoluzionali intercalati da non linearità (ReLU), la rete combina pattern semplici (bordi) in pattern via via più complessi e non lineari (angoli, texture, parti di oggetti).
-
-\subsubsection{Il campo recettivo (\emph{receptive field})}
-
-\noindent Il \textbf{campo recettivo} di un neurone in uno strato nascosto è la dimensione della regione dell'immagine originale che influenza il suo valore. Un neurone non può vedere nulla al di fuori del proprio campo recettivo.
-
-\begin{center}
-\begin{tikzpicture}[scale=0.68, every node/.style={font=\small}]
-    % Layer 0: Input 5x5
-    \fill[blue!12] (0,0) grid (5,5);
-    \draw[step=1cm, black] (0,0) grid (5,5);
-    \draw[very thick, blue!75!black] (0,0) rectangle (5,5);
-    \node[below, font=\bfseries, blue!75!black] at (2.5,-0.2) {Input ($5\times 5$)};
-
-    % Layer 1: Hidden 3x3
-    \fill[orange!15] (7,1) rectangle (10,4);
-    \draw[step=1cm, black] (7,1) grid (10,4);
-    \draw[very thick, orange!80!black] (7,1) rectangle (10,4);
-    \node[below, font=\bfseries, orange!80!black] at (8.5,0.8) {Strato 1 ($3\times 3$)};
-
-    % Layer 2: Output 1x1
-    \fill[green!20] (12,2) rectangle (13,3);
-    \draw[very thick, green!60!black] (12,2) rectangle (13,3);
-    \node[below, font=\bfseries, green!60!black] at (12.5,1.8) {Strato 2 ($1\times 1$)};
-
-    % Projections
-    \draw[dashed, thick, blue!70!black] (0,5) -- (7,4);
-    \draw[dashed, thick, blue!70!black] (0,0) -- (7,1);
-    \draw[dashed, thick, orange!80!black] (7,4) -- (12,3);
-    \draw[dashed, thick, orange!80!black] (7,1) -- (12,2);
-\end{tikzpicture}
-\end{center}
-
-\noindent Come mostra il diagramma, impilando due kernel $3\times 3$ consecutivi (con stride $1$ e senza padding), un singolo neurone dello Strato 2 vede una regione $3\times 3$ dello Strato 1, la quale a sua volta dipende da un'intera regione $\mathbf{5\times 5}$ dell'immagine originale. Quindi:
-\begin{itemize}
-    \item impilare più filtri piccoli ($3\times 3$) allarga progressivamente il campo recettivo usando molti meno parametri rispetto a un unico filtro grande ($5\times 5$ o $7\times 7$) e introducendo più non linearità;
-    \item per allargare ancora più rapidamente il campo recettivo si usano strati di \textbf{downsampling}, come il \emph{pooling} o convoluzioni con stride $S>1$.
-\end{itemize}
-
-\subsubsection{Pooling}
-
-\noindent Nelle CNN è pratica standard alternare strati convoluzionali a strati di \textbf{pooling}, in cui ogni neurone riassume una piccola finestra (tipicamente $2\times 2$) prendendo il valore massimo (\textbf{Max Pooling}) o la media (\textbf{Average Pooling}). Il pooling opera indipendentemente su ciascun canale e non ha parametri da imparare.
-
-\begin{esempiobox}{Max Pooling $2\times 2$ con stride $2$}
-\begin{center}
-\begin{tikzpicture}[scale=0.75, every node/.style={font=\small}]
-    % Color quadrants
-    \fill[red!15] (0,2) rectangle (2,4);
-    \fill[green!15] (2,2) rectangle (4,4);
-    \fill[yellow!25] (0,0) rectangle (2,2);
-    \fill[blue!15] (2,0) rectangle (4,2);
-    \draw[step=1cm, black] (0,0) grid (4,4);
-    \draw[very thick, black] (0,2) -- (4,2);
-    \draw[very thick, black] (2,0) -- (2,4);
-
-    \foreach \x/\v in {0.5/1, 1.5/1, 2.5/2, 3.5/4} \node at (\x,3.5) {\v};
-    \foreach \x/\v in {0.5/5, 1.5/6, 2.5/7, 3.5/8} \node at (\x,2.5) {\v};
-    \foreach \x/\v in {0.5/3, 1.5/2, 2.5/1, 3.5/0} \node at (\x,1.5) {\v};
-    \foreach \x/\v in {0.5/1, 1.5/2, 2.5/4, 3.5/3} \node at (\x,0.5) {\v};
-    \node[above, font=\bfseries] at (2,4.1) {Feature map ($4\times 4$)};
-
-    \draw[->, very thick] (4.5,2) -- (6.3,2) node[midway, above, font=\scriptsize] {max $2\times 2$};
-
-    % Output 2x2
-    \fill[red!15] (7,2) rectangle (8,3);
-    \fill[green!15] (8,2) rectangle (9,3);
-    \fill[yellow!25] (7,1) rectangle (8,2);
-    \fill[blue!15] (8,1) rectangle (9,2);
-    \draw[step=1cm, black] (7,1) grid (9,3);
-    \node[font=\bfseries] at (7.5,2.5) {$6$};
-    \node[font=\bfseries] at (8.5,2.5) {$8$};
-    \node[font=\bfseries] at (7.5,1.5) {$3$};
-    \node[font=\bfseries] at (8.5,1.5) {$4$};
-    \node[above, font=\bfseries] at (8,3.1) {Output ($2\times 2$)};
-\end{tikzpicture}
-\end{center}
-In ogni riquadro $2\times 2$ viene conservato solo il valore più alto ($\max(1,1,5,6)=6$, $\max(2,4,7,8)=8$, ecc.), dimezzando altezza e larghezza della mappa.
-\end{esempiobox}
-
-\noindent Il pooling offre un doppio vantaggio:
+\noindent Un \textbf{autoencoder} è una rete addestrata a \textbf{ricopiare il proprio ingresso}. Sembra inutile, ma c'è un trucco: in mezzo la rete è stretta.
 \begin{enumerate}
-    \item \textbf{riduce la dimensione spaziale} dei tensori, abbattendo memoria, calcoli e rischio di overfitting negli strati successivi;
-    \item \textbf{fornisce invarianza alle piccole traslazioni}: se un pattern si sposta di un pixel dentro la finestra $2\times 2$, il valore massimo resta lo stesso.
+    \item l'encoder trasforma l'ingresso $\mathbf{x}$ in pochi numeri, il vettore latente $\mathbf{z}$;
+    \item il decoder, usando solo $\mathbf{z}$, ricostruisce $\hat{\mathbf{x}}$;
+    \item la loss misura quanto $\hat{\mathbf{x}}$ è diverso da $\mathbf{x}$.
 \end{enumerate}
+\noindent Poiché $\mathbf{z}$ è piccolo (il \textbf{collo di bottiglia}), la rete non può copiare pixel per pixel: deve tenere solo l'essenziale. Non servono etichette, perché la risposta giusta è l'ingresso stesso (apprendimento auto-supervisionato). Encoder e decoder possono usare strati densi o convoluzionali, e non devono essere uno lo specchio dell'altro.
 
-\subsubsection{Architetture storiche: AlexNet, VGG e ResNet}
+\begin{esempiobox}{Comprimere una cifra scritta a mano}
+Un'immagine $28\times28$ ha 784 numeri. L'encoder li riduce a 32; il decoder da quei 32 ricostruisce i 784. Se la ricostruzione è buona, 32 numeri bastano a descrivere la cifra: la compressione è di circa 24 volte.
+\end{esempiobox}
 
-\noindent L'evoluzione delle CNN su ImageNet (immagini RGB $224\times 224\times 3$, 1000 classi) mostra chiaramente come la profondità e l'organizzazione degli strati abbiano trasformato il riconoscimento visivo:
+\noindent A che cosa serve:
+\begin{itemize}
+    \item \textbf{ridurre le dimensioni}: si butta il decoder e si usa $\mathbf{z}$ come descrizione compatta;
+    \item \textbf{togliere il rumore} (\emph{denoising}): in ingresso si dà l'immagine sporcata, come risposta quella pulita;
+    \item \textbf{trovare anomalie}: un dato molto diverso da quelli visti viene ricostruito male, e l'errore alto lo segnala.
+\end{itemize}
+\noindent Non è invece lo strumento tipico per la \textbf{segmentazione semantica} (dire di ogni pixel a che oggetto appartiene): lì servono esempi etichettati pixel per pixel.
+
+\subsubsection{Convoluzione trasposta: ingrandire}
+
+\noindent La convoluzione normale tende a rimpicciolire. Il decoder deve fare il contrario (\textbf{upsampling}). La \textbf{convoluzione trasposta} ingrandisce usando pesi imparati: ogni valore d'ingresso «stampa» sull'uscita una copia del kernel, moltiplicata per quel valore; le copie sono distanziate di $S$ posizioni.
+
+\begin{esempiobox}{Da 2 a 4 valori}
+Ingresso $(1,2)$, kernel $(1,1)$, stride 2. Il valore 1 stampa $(1,1)$ nelle posizioni 1--2; il valore 2 stampa $(2,2)$ nelle posizioni 3--4. Uscita: $(1,1,2,2)$.
+\end{esempiobox}
+
+\noindent In generale, senza padding, da un lato $H$ si passa a $(H-1)S+K$. Lo stesso effetto si può descrivere come una convoluzione normale con \textbf{stride frazionario} $1/S$ (si infilano $S-1$ zeri tra i valori d'ingresso e poi si convolve), ed è molto simile a ingrandire l'immagine e poi convolvere. Il nome inganna: l'ingresso \emph{non} viene trasposto.
+
+\subsubsection{U-Net}
+
+\noindent La \textbf{U-Net} è un encoder-decoder fatto di convoluzioni, disegnato a forma di U. Scendendo (encoder) l'immagine diventa piccola e la rete capisce \emph{che cosa} c'è. Risalendo (decoder) torna grande e la rete ricostruisce \emph{dove} si trova. Nel rimpicciolire però si perdono i dettagli fini: per recuperarli, le \textbf{skip connections} copiano le mappe dell'encoder direttamente al decoder, alla stessa risoluzione.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\scriptsize, draw, rounded corners, minimum width=2.1cm, minimum height=0.55cm}]
+    \node[fill=blue!12] (e1) at (0,0) {$128\times128$};
+    \node[fill=blue!12] (e2) at (1,-1.1) {$64\times64$};
+    \node[fill=yellow!30] (b) at (3.5,-2.2) {$32\times32$};
+    \node[fill=orange!18] (d2) at (6,-1.1) {$64\times64$};
+    \node[fill=orange!18] (d1) at (7,0) {$128\times128$};
+    \draw[->] (e1) -- (e2);
+    \draw[->] (e2) -- (b);
+    \draw[->] (b) -- (d2);
+    \draw[->] (d2) -- (d1);
+    \draw[->, dashed] (e1) -- (d1);
+    \draw[->, dashed] (e2) -- (d2);
+\end{tikzpicture}\\
+{\small Frecce tratteggiate: skip connections.}
+\end{center}
+
+\noindent È nata per la \textbf{segmentazione semantica} di immagini mediche; si usa anche per il \textbf{denoising} e dentro i modelli a diffusione (2.12). Non è un classificatore: la sua uscita ha la forma di un'immagine.
 
 \begin{center}
 \small
-\renewcommand{\arraystretch}{1.25}
-\begin{tabular}{L{2.3cm}L{1.8cm}L{9.5cm}}
+\begin{tabular}{lll}
     \toprule
-    \textbf{Modello} & \textbf{Anno} & \textbf{Caratteristiche architetturali chiave} \\
+    \textbf{Compito} & \textbf{Che cosa esce} & \textbf{Reti tipiche} \\
     \midrule
-    \textbf{AlexNet} & 2012 & 5 strati convoluzionali (filtri grandi all'inizio: $11\times 11$ con stride $4$, poi $5\times 5$ e $3\times 3$) alternati a Max Pooling, seguiti da 3 strati densi ($4096 \to 4096 \to 1000$). \\
-    \textbf{VGG-16} & 2014 & Architettura uniforme e più profonda (16 strati con pesi): sostituisce i filtri grandi usando \emph{solo} piccoli kernel $3\times 3$ impilati (con stride $1$ e padding $1$) e Max Pooling $2\times 2$ che dimezza i lati mentre raddoppia i canali ($64 \to 128 \to 256 \to 512$). \\
-    \textbf{ResNet} & 2015 & Porta la profondità a decine o centinaia di strati (es.\ 34, 50, 152) risolvendo il degrado delle reti troppo profonde grazie alle \textbf{connessioni residue} (\emph{skip connections}). \\
+    Classificazione & una classe per tutta l'immagine & VGG, ResNet, Inception \\
+    Object detection & un riquadro e una classe per oggetto & reti dedicate alla detection \\
+    Segmentazione semantica & una classe per ogni pixel & U-Net \\
     \bottomrule
 \end{tabular}
 \end{center}
 
-\paragraph{ResNet e l'apprendimento residuo}
-Aumentando oltre un certo limite gli strati di una rete tradizionale (\emph{plain}), l'addestramento peggiora anche sul training set a causa della difficoltà del gradiente a risalire molti strati. In un \textbf{blocco residuo} di ResNet, invece di chiedere a due o tre strati di imparare direttamente una trasformazione completa $\mathcal{H}(\mathbf{x})$, si aggiunge una scorciatoia (\emph{skip connection}) che somma l'ingresso $\mathbf{x}$ all'uscita del blocco:
+\subsubsection{Il modulo Inception}
+
+\noindent Quale kernel usare? Uno piccolo vede i dettagli, uno grande le forme ampie. Il \textbf{modulo Inception} (rete Inception, fino alla versione 3) non sceglie: applica \textbf{in parallelo} kernel $1\times1$, $3\times3$, $5\times5$ e un pooling, poi mette i risultati uno accanto all'altro nei canali. I kernel grandi costano molto, quindi prima di loro una convoluzione $1\times1$ riduce il numero di canali. Il modulo di base non ha skip connections: quelle sono l'idea di ResNet.
+
+\subsubsection{Object detection e Intersection over Union}
+
+\noindent Un rilevatore di oggetti disegna un riquadro. Come si misura se è giusto? Confrontando il riquadro predetto $A$ con quello vero $B$ tramite la \textbf{IoU}, cioè «parte in comune diviso area totale coperta»:
 \[
-\mathbf{y} = \mathcal{F}(\mathbf{x}) + \mathbf{x}.
+\mathrm{IoU}(A,B)=\frac{\text{area}(A\cap B)}{\text{area}(A\cup B)} .
 \]
-In questo modo gli strati pesati devono imparare solo il \textbf{residuo} $\mathcal{F}(\mathbf{x}) = \mathcal{H}(\mathbf{x}) - \mathbf{x}$, cioè una piccola correzione da applicare al segnale $\mathbf{x}$.
+Il simbolo $\cap$ indica la zona comune, $\cup$ la zona coperta da almeno uno dei due. Il valore va da 0 (non si toccano) a 1 (coincidono). È \textbf{simmetrica}: scambiare $A$ e $B$ non cambia nulla.
+
+\begin{esempiobox}{Due quadrati sfalsati}
+Due quadrati di lato 2 (area 4), uno spostato di 1 a destra rispetto all'altro. La parte comune è un rettangolo $1\times2$, area 2. L'area totale è $4+4-2=6$ (la parte comune si conta una volta). $\mathrm{IoU}=2/6\approx0.33$.
+\end{esempiobox}
+
+\Needspace{8\baselineskip}
+\noindent\textbf{In sintesi (2.11).}
+\begin{itemize}
+    \item Autoencoder: ricopia l'ingresso passando per pochi numeri; serve a comprimere, ripulire, trovare anomalie.
+    \item Convoluzione trasposta: ingrandisce con pesi imparati.
+    \item U-Net: scende e risale, con scorciatoie; serve a segmentare e ripulire.
+    \item Inception: kernel diversi in parallelo. IoU: quanto si sovrappongono due riquadri.
+\end{itemize}
+
+\subsection{Modelli generativi}
+
+\noindent Finora i modelli rispondevano a domande su un dato. Domanda: \emph{si può costruire un modello che crea dati nuovi, per esempio volti che non esistono?}
+
+\begin{ideabox}{Imparare come sono fatti i dati}
+Un modello \textbf{generativo} impara la \textbf{distribuzione dei dati}, cioè quali dati sono plausibili e quanto. Se la conosce, può estrarne di nuovi.
+\end{ideabox}
+
+\noindent Un modello \textbf{discriminativo} impara solo il confine tra le classi («gatto o cane?»); uno generativo impara com'è fatto un gatto. Naïve Bayes (1.6) è l'esempio più semplice. Oltre che a generare, i modelli generativi servono a creare esempi in più per l'addestramento e a riconoscere anomalie. Le tre famiglie «profonde» sono GAN, VAE e modelli a diffusione.
+
+\subsubsection{GAN}
+
+\noindent Una \textbf{Generative Adversarial Network} è una gara tra due reti.
+\begin{itemize}
+    \item Il \textbf{generatore} parte da numeri casuali e produce un dato finto.
+    \item Il \textbf{discriminatore} riceve dati veri e finti e deve dire quali sono finti.
+\end{itemize}
+\noindent Il generatore migliora cercando di ingannare il discriminatore, che a sua volta migliora cercando di non farsi ingannare: come un falsario contro un esperto d'arte. Si addestrano \textbf{a turni}: mentre si aggiorna una rete, i pesi dell'altra restano \textbf{congelati} (fermi).
+
+\noindent Il difetto tipico è il \textbf{mode collapse}: il generatore scopre pochi esempi che ingannano bene e produce sempre quelli. Due confusioni da evitare: una GAN non ha la struttura di un autoencoder, e non serve ad attaccare un classificatore. Gli \emph{attacchi avversariali} sono un'altra cosa: piccole modifiche a un ingresso, invisibili all'occhio, studiate per far sbagliare un modello già addestrato.
+
+\subsubsection{Variational Autoencoder (VAE)}
+
+\noindent Un autoencoder normale non sa generare: se si sceglie $\mathbf{z}$ a caso, il decoder di solito produce cose senza senso. Il \textbf{VAE} obbliga, durante l'addestramento, i vettori $\mathbf{z}$ a distribuirsi come una gaussiana (la curva a campana di 1.6). Così per generare basta estrarre $\mathbf{z}$ a caso da quella campana e darlo al decoder.
+
+\subsubsection{Modelli a diffusione}
+
+\noindent L'idea ha due direzioni.
+\begin{enumerate}
+    \item \textbf{Andata}: si prende un'immagine vera e si aggiunge un po' di rumore alla volta, finché resta solo rumore.
+    \item \textbf{Ritorno}: una rete, di solito \textbf{una sola U-Net}, impara a togliere un po' di rumore (\textbf{denoising}).
+\end{enumerate}
+\noindent Per generare si parte da rumore puro e si applica la \emph{stessa} rete molte volte, finché compare un'immagine. Il rumore di partenza (il latente) ha di solito la \textbf{stessa dimensione dell'immagine}, a differenza dell'autoencoder. «Diffusione» indica il graduale aggiungersi del rumore, non informazione che si diffonde dentro la rete.
+
+\Needspace{8\baselineskip}
+\noindent\textbf{In sintesi (2.12).}
+\begin{itemize}
+    \item Generativo: impara come sono fatti i dati. Discriminativo: impara il confine tra le classi.
+    \item GAN: generatore contro discriminatore, a turni; rischio di mode collapse.
+    \item VAE: latente a forma di gaussiana, da cui estrarre. Diffusione: si toglie rumore passo dopo passo con la stessa rete.
+\end{itemize}
+
+\subsection{K-means e PCA}
+
+\noindent Fin qui ogni esempio aveva la risposta giusta. Domanda: \emph{che cosa si può imparare se ci sono solo i dati, senza etichette?} È l'apprendimento \textbf{non supervisionato} (1.1). Vediamo le due tecniche classiche: raggruppare i dati (K-means) e descriverli con meno numeri (PCA). Non usano reti neurali; non compaiono nell'elenco degli argomenti delle slide 2026, ma sono basi comuni del machine learning.
+
+\subsubsection{K-means: trovare gruppi}
+
+\noindent Si vogliono dividere i dati in $K$ gruppi (\emph{cluster}) di punti vicini tra loro, per esempio clienti con abitudini simili. Il numero $K$ lo scegliamo noi. Ogni gruppo è rappresentato dal suo \textbf{centroide}, cioè la media dei suoi punti: il suo «centro».
+
+\begin{ideabox}{Assegna, sposta, ripeti}
+Ogni punto va con il centro più vicino; poi ogni centro si sposta in mezzo ai suoi punti. Si ripete finché niente cambia.
+\end{ideabox}
+
+\noindent I passi:
+\begin{enumerate}
+    \item si scelgono $K$ centri iniziali, anche a caso;
+    \item si assegna ogni punto al centro più vicino;
+    \item si ricalcola ogni centro come media dei punti assegnati;
+    \item si torna al passo 2, finché le assegnazioni non cambiano.
+\end{enumerate}
+
+\begin{esempiobox}{Sei punti su una retta, due gruppi}
+Punti: $1,2,3,10,11,12$. Scegliamo apposta male i centri iniziali: $1$ e $2$.
+
+\smallskip
+\noindent\textbf{Giro 1.} Vicino a $1$ c'è solo $\{1\}$; tutti gli altri, $\{2,3,10,11,12\}$, sono più vicini a $2$. Nuovi centri: $1$ e $(2+3+10+11+12)/5=7.6$.
+
+\smallskip
+\noindent\textbf{Giro 2.} Ora $2$ e $3$ sono più vicini a $1$ che a $7.6$. Gruppi: $\{1,2,3\}$ e $\{10,11,12\}$. Nuovi centri: $2$ e $11$.
+
+\smallskip
+\noindent\textbf{Giro 3.} Le assegnazioni non cambiano: fine.
+\end{esempiobox}
+
+\noindent Che cosa sta minimizzando? La somma, su tutti i punti, della distanza al quadrato dal centro del proprio gruppo:
+\[
+\sum_{k=1}^{K}\sum_{\mathbf{x}\in C_k}\|\mathbf{x}-\boldsymbol\mu_k\|^2 .
+\]
+$C_k$ è il gruppo numero $k$, $\boldsymbol\mu_k$ il suo centroide, $\|\cdot\|$ la distanza. Nell'esempio finale vale $(1+0+1)+(1+0+1)=4$.
+
+\noindent Limiti: bisogna scegliere $K$ in anticipo, e il risultato può dipendere dai centri iniziali (per questo spesso si prova più volte).
+
+\subsubsection{PCA: descrivere i dati con meno numeri}
+
+\noindent La \textbf{Principal Component Analysis} (analisi delle componenti principali) serve a \textbf{ridurre il numero di feature} perdendo poca informazione. Qui «informazione» significa \textbf{varianza}: quanto i dati sono sparpagliati. Una direzione lungo cui i dati sono tutti uguali non distingue niente.
+
+\begin{ideabox}{Ruotare gli assi}
+Si scelgono nuovi assi: il primo lungo la direzione in cui i dati sono più sparpagliati, il secondo perpendicolare al primo, e così via. Si tengono solo i primi.
+\end{ideabox}
+
+\noindent I nuovi assi si chiamano \textbf{componenti principali}. Ognuno è una \textbf{combinazione lineare} delle feature originali (una somma pesata): la PCA quindi \emph{crea} feature nuove, non sceglie le migliori tra quelle esistenti. La \textbf{varianza spiegata} da una componente è la percentuale dello sparpagliamento totale che cade lungo quell'asse.
+
+\begin{esempiobox}{Da due numeri a uno}
+Quattro punti: $(-2,-2)$, $(2,2)$, $(-1,1)$, $(1,-1)$. Sono centrati in $(0,0)$ e più allungati lungo la diagonale.
+
+\smallskip
+\noindent La prima componente è la diagonale: $z_1=(x_1+x_2)/\sqrt2$ (il $\sqrt2$ serve solo a non alterare le lunghezze). La seconda è perpendicolare: $z_2=(x_1-x_2)/\sqrt2$.
 
 \begin{center}
-\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}, scale=0.88]
-    \node (in) at (0,3.2) {$\mathbf{x}$};
-    \node[draw, rounded corners, fill=blue!12, minimum width=3.0cm, minimum height=0.6cm] (w1) at (0,2.0) {Conv $3\times 3$};
-    \node[draw, rounded corners, fill=blue!12, minimum width=3.0cm, minimum height=0.6cm] (w2) at (0,0.6) {Conv $3\times 3$};
-    \node[draw, circle, thick, fill=green!15, inner sep=1.5pt] (add) at (0,-0.7) {$+$};
-    \node (out) at (0,-1.8) {ReLU $\to \mathcal{F}(\mathbf{x})+\mathbf{x}$};
-
-    \draw[->, thick] (in) -- (w1);
-    \draw[->, thick] (w1) -- node[right, font=\scriptsize] {ReLU} (w2);
-    \draw[->, thick] (w2) -- node[left, font=\scriptsize] {$\mathcal{F}(\mathbf{x})$} (add);
-    \draw[->, thick] (add) -- (out);
-
-    % Skip connection
-    \draw[->, very thick, orange!80!black, rounded corners=8pt] (0,2.75) -- (2.6,2.75) -- (2.6,-0.7) -- (add);
-    \node[right, font=\scriptsize, orange!80!black, align=left] at (2.7,1.0) {$\mathbf{x}$ (identità)\\\emph{skip connection}};
-\end{tikzpicture}
+\small
+\begin{tabular}{ccc}
+    \toprule
+    \textbf{Punto} & $z_1$ & $z_2$ \\
+    \midrule
+    $(-2,-2)$ & $-2.83$ & $0$ \\
+    $(2,2)$ & $2.83$ & $0$ \\
+    $(-1,1)$ & $0$ & $-1.41$ \\
+    $(1,-1)$ & $0$ & $1.41$ \\
+    \bottomrule
+\end{tabular}
 \end{center}
 
-\begin{ideabox}{Perché le skip connection funzionano così bene}
-\begin{enumerate}[1.]
-    \item \textbf{Raffinamento progressivo}: se uno strato non serve, basta che i suoi pesi vadano a zero ($\mathcal{F}(\mathbf{x})=0$) e il blocco si comporta come la funzione identità senza danneggiare il segnale.
-    \item \textbf{Autostrada per il gradiente}: durante la backpropagation, la derivata della somma $\mathcal{F}(\mathbf{x})+\mathbf{x}$ contiene un termine $+1$ che permette al gradiente di fluire direttamente all'indietro senza attenuarsi, contrastando efficacemente il \emph{vanishing gradient}.
-\end{enumerate}
-\end{ideabox}
+\noindent La varianza (media dei quadrati, perché la media è 0) è $(8+8)/4=4$ per $z_1$ e $(2+2)/4=1$ per $z_2$. La prima componente spiega $4/(4+1)=80\%$. Tenendo solo $z_1$ ogni punto è descritto da un numero invece di due, conservando l'80\% dello sparpagliamento.
+\end{esempiobox}
+
+\noindent Prima di applicare la PCA i dati si centrano (si toglie la media) e, se le feature hanno unità di misura diverse, si normalizzano (2.4). A differenza di un autoencoder, la PCA può fare solo combinazioni \emph{lineari}.
+
+\Needspace{8\baselineskip}
+\noindent\textbf{In sintesi (2.13).}
+\begin{itemize}
+    \item K-means: $K$ gruppi; assegna al centro più vicino, ricalcola la media, ripeti.
+    \item PCA: nuovi assi lungo le direzioni di massima varianza; si tengono i primi per ridurre le dimensioni.
+\end{itemize}
 
 \end{document}
